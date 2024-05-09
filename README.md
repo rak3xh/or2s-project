@@ -30,7 +30,7 @@ My personal portfolio <a href="https://rak3xh-portfolio.vercel.app/" target="_bl
 
 ## Built With
 
-**Front-End**
+<b>Front-End</b>
 
 ---
 
