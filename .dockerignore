@@ -1,0 +1,8 @@
+# Only what the website needs enters the image.
+# The original dump, tests, documents and pages not yet rebuilt stay out.
+*
+!app
+!bin
+!database/migrations
+!docker
+!public

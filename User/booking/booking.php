@@ -41,7 +41,7 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 	
 			 }
 			 else{
-				$secret="REMOVED";
+				$secret=(string) getenv('RECAPTCHA_SECRET_KEY');
 				$url='https://www.google.com/recaptcha/api/siteverify?secret='.$secret.'&response='.$recaptcha;
 				$response=file_get_contents($url);
 				$responsekeys=json_decode($response,true);
@@ -305,7 +305,7 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 						<p class="ticket-amount">Note: Please check all informations after payment!</p>
 					</div> -->
 				</div>
-				<div class="g-recaptcha" data-sitekey="REMOVED"></div>
+				<div class="g-recaptcha" data-sitekey="<?= htmlspecialchars((string) getenv('RECAPTCHA_SITE_KEY')) ?>"></div>
 				<style>
             .g-recaptcha {
               display: inline-block;

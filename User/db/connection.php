@@ -1,10 +1,4 @@
 <?php
-$dbhost = "localhost";
-$dbuser = "root";
-$dbpass = "";
-$dbname = "or2s";
+require_once __DIR__ . '/../../app/database.php';
 
-if(!$con = mysqli_connect($dbhost,$dbuser,$dbpass,$dbname)){
-    die("failed to connect!");
-}
-?>
+$con = db();

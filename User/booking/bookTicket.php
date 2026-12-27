@@ -297,7 +297,7 @@ if (isset($_SESSION['id'])) {
 
 
 				</div>
-				<div class="g-recaptcha" data-sitekey="REMOVED"></div>
+				<div class="g-recaptcha" data-sitekey="<?= htmlspecialchars((string) getenv('RECAPTCHA_SITE_KEY')) ?>"></div>
 
 				<style>
 					.g-recaptcha {

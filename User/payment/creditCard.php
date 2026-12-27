@@ -37,7 +37,7 @@ include("../db/functions.php");
 	
 			 }
 			 else{
-				$secret="REMOVED";
+				$secret=(string) getenv('RECAPTCHA_SECRET_KEY');
 				$url='https://www.google.com/recaptcha/api/siteverify?secret='.$secret.'&response='.$recaptcha;
 				$response=file_get_contents($url);
 				$responsekeys=json_decode($response,true);

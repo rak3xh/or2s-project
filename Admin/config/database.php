@@ -1,17 +1,4 @@
 <?php
-$hostname     = "localhost"; // Enter Your Host Name
-$username     = "root";      // Enter Your Table username
-$password     = "";          // Enter Your Table Password
-$databasename = "or2s"; // Enter Your database Name
+require_once __DIR__ . '/../../app/database.php';
 
-
-$conn = new mysqli($hostname, $username, $password, $databasename);
-
-// Check connection
-if ($conn->connect_error) {
-  die("Connection failed: " . $conn->connect_error);
-}
-
-
-?>
-
+$conn = db();

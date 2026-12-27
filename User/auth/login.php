@@ -10,7 +10,7 @@ if(isset($_POST['g-recaptcha-response'])){
 
 	 }
 	 else{
-		$secret="REMOVED";
+		$secret=(string) getenv('RECAPTCHA_SECRET_KEY');
 		$url='https://www.google.com/recaptcha/api/siteverify?secret='.$secret.'&response='.$recaptcha;
 		$response=file_get_contents($url);
 		$responsekeys=json_decode($response,true);
@@ -108,7 +108,7 @@ if(isset($_POST['g-recaptcha-response'])){
 				<p style="color:white">Create account!<a style="color:red" href="./register.php"> Sign Up</a></p>
 				<p style="color:white">Back to<a style="color:red" href="../index.php"><i id="arrow"class="fa fa-arrow-left"></i> Home</a></p>
 				
-				<div class="g-recaptcha" data-sitekey="REMOVED"></div>
+				<div class="g-recaptcha" data-sitekey="<?= htmlspecialchars((string) getenv('RECAPTCHA_SITE_KEY')) ?>"></div>
 				<input type="submit" id="login" value="login" class="form-btn form-space">
 				<style>
             .g-recaptcha {

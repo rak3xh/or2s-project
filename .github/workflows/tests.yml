@@ -1,0 +1,90 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: MySQL ${{ matrix.mysql }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql: ['8.4', '9']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Build the production image
+        run: docker build -t or2s .
+
+      - name: Check that only public parts are in the image
+        run: |
+          docker run --rm or2s ls -A /app
+          leaked=$(docker run --rm or2s sh -c 'find / -name "or2s.sql" -not -path "/proc/*" 2>/dev/null; find /app -maxdepth 1 \( -name User -o -name Admin -o -name tests -o -name .git \)')
+          if [ -n "$leaked" ]; then echo "Should not be in the image: $leaked"; exit 1; fi
+
+      - name: Check PHP syntax
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo or2s sh -c 'find app bin public tests User Admin -name "*.php" -print0 | xargs -0 -n1 php -l > /tmp/lint || { grep -v "^No syntax" /tmp/lint; exit 1; }'
+
+      - name: Start MySQL within Railway's free memory limit
+        run: |
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          echo "DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker network create or2s
+          docker run -d --name db --network or2s --memory 512m --memory-swap 512m \
+            -e MYSQL_ROOT_PASSWORD="$password" -e MYSQL_DATABASE=or2s mysql:${{ matrix.mysql }} \
+            --innodb-buffer-pool-size=64M --performance-schema=OFF --max-connections=40
+          for i in $(seq 60); do
+            docker exec -e MYSQL_PWD="$password" db mysqladmin ping -h127.0.0.1 -uroot --silent && exit 0
+            sleep 2
+          done
+          docker logs db; exit 1
+
+      - name: Migrate twice, as two deployments would
+        run: |
+          printf '%s\n' APP_ENV=production DB_HOST=db DB_NAME=or2s DB_USER=root "DB_PASSWORD=$DB_PASSWORD" > "$RUNNER_TEMP/app.env"
+          docker run --rm --network or2s --env-file "$RUNNER_TEMP/app.env" or2s sh docker/predeploy.sh
+          docker run --rm --network or2s --env-file "$RUNNER_TEMP/app.env" or2s sh docker/predeploy.sh | grep 'already up to date'
+
+      - name: Start the website within Railway's free memory limit
+        run: |
+          docker run -d --name web --network or2s --memory 512m --memory-swap 512m \
+            --env-file "$RUNNER_TEMP/app.env" -e PORT=9000 -p 9000:9000 or2s
+          curl --retry 15 --retry-delay 1 --retry-all-errors -fsS http://localhost:9000/health.php
+
+      - name: Run the test suite
+        run: |
+          docker run --rm --network or2s --env-file "$RUNNER_TEMP/app.env" -e APP_ENV=development \
+            -e HTTP_BASE=http://web:9000 -v "$PWD:/repo:ro" -w /repo or2s php tests/run.php
+
+      - name: Database outage and recovery
+        run: |
+          count() { docker exec -e MYSQL_PWD="$DB_PASSWORD" db mysql -uroot -N or2s -e 'SELECT COUNT(*) FROM trains'; }
+          before=$(count)
+          docker stop db
+          code=$(curl -s -o body.txt -w '%{http_code}' http://localhost:9000/health.php)
+          cat body.txt
+          test "$code" = 503
+          if grep -iE 'mysqli|password|root|exception|/app/' body.txt; then echo 'Details leaked'; exit 1; fi
+          docker start db
+          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://localhost:9000/health.php
+          test "$(count)" = "$before"
+
+      - name: Memory used
+        if: always()
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}' || true
+
+      - name: Website log
+        if: failure()
+        run: docker logs web 2>&1 | tail -50 || true
