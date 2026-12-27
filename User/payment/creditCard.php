@@ -29,29 +29,7 @@ include("../db/functions.php");
 		$dept_time = $_POST['arr_time'];
 		$arr_time = $_POST['dept_time'];
 
-		if(isset($_POST['g-recaptcha-response'])){
-			$recaptcha=$_POST['g-recaptcha-response'];
-			 if(!$recaptcha){
-				echo '<script>alert("Please Check the RECAPTCHA BOX")</script>';
-				exit;
-	
-			 }
-			 else{
-				$secret=(string) getenv('RECAPTCHA_SECRET_KEY');
-				$url='https://www.google.com/recaptcha/api/siteverify?secret='.$secret.'&response='.$recaptcha;
-				$response=file_get_contents($url);
-				$responsekeys=json_decode($response,true);
-				print_r($responsekeys,true);
-				
 
-				if($responsekeys['success'])
-				{
-					
-			 }
-		   }
-
-		
-		}
 
 		
 	}

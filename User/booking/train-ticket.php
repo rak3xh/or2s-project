@@ -147,7 +147,6 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/train-ticket.c
 					</div>
 
 					<div class="pdf">
-						<img src="https://chart.googleapis.com/chart?cht=qr&chl=OR2S&chs=160x160&chld=L|0" class="qr-code img-thumbnail img-responsive" height="200px">
 						<div>
 							<button class="printBtn" onclick="printDiv('ticket')" >Print Ticket</button>
 							<button class="returnBtn"><a href="./myticket.php">Check History</a></button>
@@ -181,7 +180,6 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/train-ticket.c
 //     $(function () {
 //       $('#generate').click(function () {
 //         let finalURL =
-// 'https://chart.googleapis.com/chart?cht=qr&chl=' +
 //           htmlEncode($('#content').val()) +
 //           '&chs=160x160&chld=L|0'
 //         $('.qr-code').attr('src', finalURL);

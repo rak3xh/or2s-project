@@ -2,10 +2,10 @@
 
 All railway times, fares and seats here are **fictional demonstration data**.
 
-`User/db/or2s.sql` is the original export. It is kept as an untouched reference and is never
-loaded into a deployed database or copied into the Docker image, because it contains
-personal details. `001_baseline.sql` holds the same structure and railway records with the
-seeded user and admin replaced by fictional ones.
+The original export is not in this repository, because it contains personal details.
+`001_baseline.sql` holds the same structure and railway records, with the seeded user and
+admin replaced by fictional ones. The tests compare fingerprints of those records with the
+original. Set `PRIVATE_DUMP` to a private copy to also check that nothing personal slipped in.
 
 ## Migrations
 

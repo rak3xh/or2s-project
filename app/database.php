@@ -41,10 +41,13 @@ function connect_database(int $attempts = 6): mysqli
     }
 }
 
-/** The connection shared by one request. */
-function db(): mysqli
+/** The connection shared by one request. Passing a connection replaces it. */
+function db(?mysqli $replacement = null): mysqli
 {
     static $connection = null;
+    if ($replacement !== null) {
+        $connection = $replacement;
+    }
     return $connection ??= connect_database();
 }
 

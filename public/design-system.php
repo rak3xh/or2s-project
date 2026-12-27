@@ -54,26 +54,7 @@ page_start('Design system');
   <p class="message message-bad" role="status"><?= icon('alert') ?>Trains can't be loaded right now. Please try again in a moment.</p>
 <?php else: ?>
   <h3>Adra to Kharagpur, <?= $date->format('l j F') ?></h3>
-  <ul class="journeys">
-  <?php foreach (array_slice($trains, 0, 4) as $train): ?>
-    <li class="journey">
-      <div><h4><?= e($train['name']) ?></h4><span class="muted figures"><?= $train['number'] ?></span></div>
-      <div class="journey-times figures">
-        <time datetime="<?= $train['departs']->format('Y-m-d\TH:i') ?>"><?= $train['departs']->format('H:i') ?></time>
-        <span class="track"><?= duration_text($train['minutes']) ?></span>
-        <time datetime="<?= $train['arrives']->format('Y-m-d\TH:i') ?>"><?= $train['arrives']->format('H:i') ?></time>
-      </div>
-      <ul class="classes figures">
-      <?php foreach ($train['classes'] as $class): ?>
-        <li class="class-option<?= $class['free'] === 0 ? ' is-full' : '' ?>">
-          <strong><abbr title="<?= e($class['name']) ?>"><?= e($class['code']) ?></abbr> <span>₹<?= number_format($class['fare']) ?></span></strong>
-          <span><?= $class['free'] === 0 ? 'Sold out' : $class['free'] . ' seats left' ?></span>
-        </li>
-      <?php endforeach ?>
-      </ul>
-    </li>
-  <?php endforeach ?>
-  </ul>
+  <?php journey_list(array_slice($trains, 0, 4)) ?>
 <?php endif ?>
 </div></section>
 

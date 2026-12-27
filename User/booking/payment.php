@@ -92,7 +92,7 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/payment.css' /
 							<img src="../images/payments/amazon_logo.jpeg" style="width: 140px;cursor: pointer;">
 						</div>
 						<div class="row" style="margin-bottom: 15px;">
-							<img src="../images/payments/paytm.jpeg" height="200px" > 
+							<p>Simulated payment</p> 
 						</div>
 					</div>
 

@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../app/accounts.php';
+require __DIR__ . '/../app/layout.php';
+
+if (current_user() !== null) {
+    redirect('/account.php');
+}
+
+$email = trim(posted('email'));
+$problem = null;
+if (form_submitted()) {
+    if (login_is_limited('user', $email)) {
+        http_response_code(429);
+        $problem = TOO_MANY;
+    } elseif (($user = check_user_login($email, posted('password'))) !== null) {
+        login_succeeded('user', $email);
+        sign_in_user($user);
+        redirect('/account.php');
+    } else {
+        http_response_code(422);
+        $problem = "That email and password don't match an active account.";
+    }
+}
+
+page_start('Log in');
+user_header(null, '/login.php');
+?>
+<main id="main" class="wrap form-page">
+  <div>
+    <h1>Log in</h1>
+    <?php message('good', take_flash()); message('bad', $problem) ?>
+    <form class="stack" method="post">
+      <?= csrf_field() ?>
+      <?php field('email', 'Email', ['type' => 'email', 'autocomplete' => 'username', 'value' => $email]) ?>
+      <?php field('password', 'Password', ['type' => 'password', 'autocomplete' => 'current-password']) ?>
+      <button class="button button-main">Log in</button>
+    </form>
+    <p><a href="/forgot-password.php">Forgot your password?</a></p>
+    <p>New here? <a href="/register.php">Create an account</a></p>
+  </div>
+  <?php form_aside('Adra Junction', 'ADRA, Adra division') ?>
+</main>
+<?php
+page_end();

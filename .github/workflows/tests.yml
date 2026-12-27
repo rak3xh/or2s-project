@@ -23,13 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
+      - name: Check that no private file is tracked
+        run: |
+          private=$(git ls-files | grep -E '(^|/)\.env($|\.)|\.(sql|pem|key|p12|bak|dump)$' | grep -vE '^\.env\.example$|^database/migrations/[0-9]{3}_[a-z_]+\.sql$' || true)
+          if [ -n "$private" ]; then echo "Private files are tracked: $private"; exit 1; fi
+
       - name: Build the production image
         run: docker build -t or2s .
 
       - name: Check that only public parts are in the image
         run: |
           docker run --rm or2s ls -A /app
-          leaked=$(docker run --rm or2s sh -c 'find / -name "or2s.sql" -not -path "/proc/*" 2>/dev/null; find /app -maxdepth 1 \( -name User -o -name Admin -o -name tests -o -name .git \)')
+          leaked=$(docker run --rm or2s sh -c 'find / -name "or2s*.sql" -not -path "/proc/*" 2>/dev/null; find /app -maxdepth 1 \( -name User -o -name Admin -o -name tests -o -name .git -o -name ".env*" \)')
           if [ -n "$leaked" ]; then echo "Should not be in the image: $leaked"; exit 1; fi
 
       - name: Check PHP syntax

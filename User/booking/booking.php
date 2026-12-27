@@ -33,22 +33,6 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 		$class = $_POST['class'];
 		$quota = $_POST['quota'];
 		 
-		   if(isset($_POST['g-recaptcha-response'])){
-			$recaptcha=$_POST['g-recaptcha-response'];
-			 if(!$recaptcha){
-				echo '<script>alert("Please Check the RECAPTCHA BOX")</script>';
-				exit;
-	
-			 }
-			 else{
-				$secret=(string) getenv('RECAPTCHA_SECRET_KEY');
-				$url='https://www.google.com/recaptcha/api/siteverify?secret='.$secret.'&response='.$recaptcha;
-				$response=file_get_contents($url);
-				$responsekeys=json_decode($response,true);
-				print_r($responsekeys,true);
-				
-
-				if($responsekeys['success'])
 				{
 					$query="insert into booking(train_no,train_name,source,dest,class,quota) 
 		values ('$train_no','$train_num','$source','$dest','$class','$quota')";
@@ -74,8 +58,7 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 
 				}
 
-			 }
-		   }
+			 
 
 		
 		}
@@ -305,11 +288,7 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 						<p class="ticket-amount">Note: Please check all informations after payment!</p>
 					</div> -->
 				</div>
-				<div class="g-recaptcha" data-sitekey="<?= htmlspecialchars((string) getenv('RECAPTCHA_SITE_KEY')) ?>"></div>
 				<style>
-            .g-recaptcha {
-              display: inline-block;
-               }
               </style>
 
 				<button style="float: right;"   class="form-btn"><a href="/or2s/User/payment/creditCard.php">Next</a></button>
@@ -318,7 +297,6 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 		
     </section>
 	
-	<script src="https://www.google.com/recaptcha/api.js" async defer></script>
 
     <script type="text/javascript">
 		window.onscroll = function() {myFunction()};

@@ -68,7 +68,6 @@ if (isset($_SESSION['id'])) {
 						<div class="column">
 							<meta charset="UTF-8">
 
-							<script src="https://code.responsivevoice.org/responsivevoice.js?key=YOUR_API_KEY"></script>
 
 
 							</head>

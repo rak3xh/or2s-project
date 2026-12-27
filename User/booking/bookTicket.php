@@ -297,15 +297,8 @@ if (isset($_SESSION['id'])) {
 
 
 				</div>
-				<div class="g-recaptcha" data-sitekey="<?= htmlspecialchars((string) getenv('RECAPTCHA_SITE_KEY')) ?>"></div>
 
 				<style>
-					.g-recaptcha {
-						display: inline-block;
-						margin-left: 350px;
-						border: 3px solid black;
-						margin-top: -85px;
-					}
 				</style>
 
 			</form>
@@ -315,7 +308,6 @@ if (isset($_SESSION['id'])) {
 	</section>
 
 
-	<script src="https://www.google.com/recaptcha/api.js" async defer></script>
 
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
 

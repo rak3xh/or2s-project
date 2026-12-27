@@ -91,13 +91,12 @@
             </div>
 
             <div id="first1">
-                <img id="firstimg" src="https://glinstrument.com/wp-content/uploads/2020/06/qr-code.gif" alt="">
             </div>
             <!-- -----------------------------paytm------------------------ -->
             <div id="myModal" class="modal">
                 <div class="modal-content">
                     <span id="close">&times;</span>
-                    <div class="floating"><img id="qr" src="images/paytmqr.jpg" alt=""></div>
+                    <div class="floating"><p>Simulated payment</p></div>
 
                     <span class="material-symbols-outlined">
                                         arrow_upward
@@ -109,7 +108,7 @@
             <div id="myModal1" class="modal">
                 <div class="modal-content">
                     <span id="close1">&times;</span>
-                    <div class="floating"><img id="qr" src="images/phonepay qr.jpg" alt=""></div>
+                    <div class="floating"><p>Simulated payment</p></div>
 
                     <span class="material-symbols-outlined">
                                         arrow_upward
@@ -121,7 +120,7 @@
             <div id="myModal2" class="modal">
                 <div class="modal-content">
                     <span id="close2">&times;</span>
-                    <div class="floating"><img id="qr" src="images/gpayqr.jpg " alt=""></div>
+                    <div class="floating"><p>Simulated payment</p></div>
 
                     <span class="material-symbols-outlined">
                                         arrow_upward
@@ -133,7 +132,7 @@
             <div id="myModal3" class="modal">
                 <div class="modal-content">
                     <span id="close3">&times;</span>
-                    <div class="floating"><img id="qr" src="images/amazonqr.jpg" alt=""></div>
+                    <div class="floating"><p>Simulated payment</p></div>
 
                     <span class="material-symbols-outlined">
                                         arrow_upward
@@ -145,7 +144,7 @@
             <div id="myModal4" class="modal">
                 <div class="modal-content">
                     <span id="close4">&times;</span>
-                    <div class="floating"><img id="qr" src="images/qrcode_chrome.png" alt=""></div>
+                    <div class="floating"><p>Simulated payment</p></div>
 
                     <span class="material-symbols-outlined">
                                         arrow_upward

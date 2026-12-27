@@ -300,11 +300,6 @@ tbody tr td {
     font-weight: bold;
 }
 
-.g-recaptcha {
-    margin-left: 900px;
-    margin-top: 15px;
-    border: 2px solid black;
-}
 
 #note {
     border-top: 3px solid black;

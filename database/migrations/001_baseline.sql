@@ -1,5 +1,5 @@
 -- 001 Baseline
--- Structure and records of User/db/or2s.sql, which stays in the repository as an untouched reference.
+-- Structure and records of the original export, which is kept privately outside the repository.
 -- Two differences: the seeded user and the seeded admin are replaced with fictional records
 -- that nobody can log in to ('!' is not a valid password hash).
 
