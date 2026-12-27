@@ -78,7 +78,7 @@ function visitor(): Browser
 {
     site();
     $browser = (new Browser())->submit('/', [], '/demo.php');
-    same('/account.php', $browser->location, 'Where the demo starts');
+    same('/', $browser->location, 'Where the demo starts');
     return $browser;
 }
 
@@ -111,7 +111,7 @@ function registered(string $name = 'Web Tester'): array
     site();
     $login = ['email' => 'web-' . bin2hex(random_bytes(4)) . '@example.com', 'password' => bin2hex(random_bytes(8))];
     $browser = (new Browser())->submit('/register.php', ['name' => $name, 'repeat' => $login['password'], 'website' => ''] + $login);
-    same('/account.php', $browser->location, 'Where registration ends');
+    same('/', $browser->location, 'Where registration ends');
     return [$browser, $login];
 }
 
@@ -139,7 +139,7 @@ test('register, log out, log in, and stay logged in', function () {
     check(str_contains($browser->get('/account.php')->body, $login['email']), 'Account page');
     $browser->submit('/account.php', [], '/logout.php');
     same('/login.php', $browser->get('/account.php')->location, 'After logging out');
-    same('/account.php', $browser->submit('/login.php', $login)->location, 'After logging in');
+    same('/account.php', $browser->submit('/login.php', $login)->location, 'Back to the page asked for');
     same(200, $browser->get('/account.php')->status, 'Account page after logging in');
 });
 
@@ -281,12 +281,163 @@ test('the owner can issue a reset link that works once, and can disable accounts
     same(410, (new Browser())->get($match[1])->status, 'Link is used again');
     same('/login.php', $person->get('/account.php')->location, 'Old session after the reset');
     $person = (new Browser())->submit('/login.php', ['email' => $login['email'], 'password' => $new['password']]);
-    same('/account.php', $person->location, 'New password');
+    same('/', $person->location, 'New password');
     $owner->submit('/admin/users.php', ['user' => $id, 'action' => 'disabled']);
     same('/login.php', $person->get('/account.php')->location, 'Disabled person');
 });
 
 // The remaining checks are about Apache's own rules.
+/** The address that starts booking the first Adra to Kharagpur train with this class. */
+function booking_link(int $daysAhead, string $class = 'SL'): string
+{
+    $date = (new DateTimeImmutable("today +$daysAhead days"))->format('Y-m-d');
+    $results = (new Browser())->get("/search.php?from=ADRA&to=KGP&date=$date&class=$class&quota=1");
+    check(preg_match('~href="(/book\.php\?[^"]*class=' . $class . '[^"]*)"~', $results->body, $match) === 1, 'A class to book');
+    return html_entity_decode($match[1]);
+}
+
+/** Goes from passengers to the payment page and returns its address. $seat picks a seat by its place among the free ones. */
+function to_payment(Browser $browser, string $link, ?int $seat = null): string
+{
+    $browser->submit($link, ['action' => 'continue', 'quota' => 1, 'passengers' => [['name' => 'Asha Demo', 'age' => '30', 'gender' => 'Female', 'berth' => '0']]]);
+    $seats = $browser->location;
+    check(str_starts_with($seats, '/seats.php?draft='), "Seat page, got {$browser->status} $seats");
+    preg_match_all('/name="seats\[\]" value="(\d+)"[^>]*?( disabled| checked)?>/', $browser->get($seats)->body, $found, PREG_SET_ORDER);
+    $free = array_values(array_filter($found, fn ($one) => ($one[2] ?? '') !== ' disabled'));
+    $browser->submit($seats, ['seats' => [$free[$seat ?? 0][1]]]);
+    check(str_starts_with($browser->location, '/payment.php?ref='), "Payment page, got {$browser->status} {$browser->location}");
+    return $browser->location;
+}
+
+test('public booking pages load, are labelled, and explain bad searches', function () {
+    $date = (new DateTimeImmutable('today +3 days'))->format('Y-m-d');
+    foreach (['/' => 'Where would you like to go', '/schedules.php?station=DGHA' => 'Sunrise Coast Express', "/search.php?from=adra&to=kgp&date=$date" => 'Samarsata SF Express',
+        "/search.php?from=DGHA&to=BKSC&date=$date" => 'Change trains 3 times'] as $page => $text) {
+        [$status, , $body] = fetch($page);
+        same(200, $status, $page);
+        check(str_contains($body, $text) && str_contains($body, 'Fictional demonstration data'), "Content of $page");
+    }
+    foreach (["from=ADRA&to=ADRA&date=$date", 'from=ADRA&to=KGP&date=2020-01-01', "from=%3Cscript%3E&to=KGP&date=$date", 'from[]=x&to=KGP', ''] as $query) {
+        [$status, , $body] = fetch("/search.php?$query");
+        same(422, $status, "Search for $query");
+        check(!str_contains($body, '<script>') && !str_contains($body, 'Warning'), 'Safe page');
+    }
+});
+
+test('booking asks strangers to log in, then continues where they were', function () {
+    $link = booking_link(20);
+    site();
+    $browser = (new Browser())->get($link);
+    same('/login.php', $browser->location, 'Stranger');
+    same($link, $browser->submit('/login.php', [], '/demo.php')->location, 'After starting the demo');
+    foreach (['/seats.php?draft=x', '/payment.php?ref=x', '/ticket.php?ref=x', '/tickets.php'] as $page) {
+        same('/login.php', (new Browser())->get($page)->location, $page);
+    }
+    $browser = new Browser();
+    $browser->get('/tickets.php?pnr=//example.com');
+    same('/', $browser->submit('/login.php', [], '/demo.php')->location, 'Odd addresses are not remembered');
+});
+
+test('the whole journey: failed payment, retry, ticket, cancellation', function () {
+    $browser = visitor();
+    $wrong = $browser->submit(booking_link(21), ['action' => 'continue', 'passengers' => [['name' => '', 'age' => '200']]]);
+    check($wrong->status === 422 && str_contains($wrong->body, 'Enter an age from 1 to 120'), 'Mistakes are explained');
+    $payment = to_payment($browser, booking_link(21));
+
+    $bookings = fn () => value(site(), 'SELECT COUNT(*) FROM booking');
+    $before = $bookings();
+    $browser->submit($payment, ['action' => 'decline', 'method' => 'simulated_upi']);
+    check(str_contains($browser->get($payment)->body, 'Nothing was booked'), 'Failure is explained');
+    same($before, $bookings(), 'Bookings after a failed payment');
+
+    $again = $browser->submit($payment, ['action' => 'retry'])->location;
+    check($again !== $payment && str_starts_with($again, '/payment.php?ref='), 'A new payment');
+    $ticket = $browser->submit($again, ['action' => 'pay', 'method' => 'simulated_card'])->location;
+    check(str_starts_with($ticket, '/ticket.php?ref='), 'Ticket');
+    same($ticket, $browser->get($again)->location, 'Going back to a finished payment');
+    same($before + 1, $bookings(), 'Bookings after a successful payment');
+    $page = $browser->get($ticket)->body;
+    foreach (['Confirmed', 'Asha Demo', 'class="qr"', 'Not valid for travel', 'Paid'] as $text) {
+        check(str_contains($page, $text), "Ticket shows $text");
+    }
+    preg_match('/PNR (\d{3} \d{3} \d{4})/', $page, $pnr);
+    same($ticket, $browser->get('/tickets.php?pnr=' . urlencode($pnr[1]))->location, 'Finding the ticket by PNR');
+
+    $browser->submit($ticket, []);
+    $page = $browser->get($ticket)->body;
+    check(str_contains($page, 'Cancelled') && str_contains($page, 'Refunded'), 'Cancelled ticket');
+});
+
+test('nobody else can see, pay for or cancel a booking', function () {
+    [$owner, $other] = [visitor(), visitor()];
+    $payment = to_payment($owner, booking_link(22));
+    same(404, $other->get($payment)->status, "Another visitor's payment page");
+    $other->get('/account.php');
+    same(404, $other->send($payment, ['action' => 'pay', 'method' => 'simulated_upi', 'csrf' => $other->token()])->status, "Paying another visitor's payment");
+    $ticket = $owner->submit($payment, ['action' => 'pay', 'method' => 'simulated_upi'])->location;
+    $page = $owner->get($ticket)->body;
+    preg_match('/PNR (\d{3}) (\d{3}) (\d{4})/', $page, $pnr);
+    $number = $pnr[1] . $pnr[2] . $pnr[3];
+
+    same(403, $owner->send($ticket, [])->status, 'Cancelling without a form token');
+    foreach (['registered person' => registered()[0], 'demo visitor' => $other] as $who => $browser) {
+        $browser->get('/account.php');
+        $token = $browser->token();
+        same(404, $browser->get($ticket)->status, "Ticket for a $who");
+        same(404, $browser->get("/ticket.php?ref=$number")->status, "Ticket by PNR for a $who");
+        check(str_contains($browser->get("/tickets.php?pnr=$number")->body, 'None of your tickets'), "PNR search by a $who");
+        same(404, $browser->send($ticket, ['csrf' => $token])->status, "Cancelling by a $who");
+    }
+    foreach (['view-only admin' => viewer(), 'full admin' => owner()] as $who => $browser) {
+        $browser->get('/admin/account.php');
+        foreach ([$ticket, $payment] as $page) {
+            $answer = $browser->send($page, ['action' => 'pay', 'method' => 'simulated_upi', 'csrf' => $browser->token()]);
+            check($answer->location === '/login.php' || $answer->status === 403, "Booking pages for a $who: {$answer->status}");
+        }
+    }
+    same('confirmed', value(site(), 'SELECT status FROM booking WHERE pnr = ?', [$number]), 'Status after every attempt');
+});
+
+test('made-up seats and unfinished steps are refused', function () {
+    $browser = visitor();
+    $browser->submit(booking_link(23), ['action' => 'continue', 'quota' => 1, 'passengers' => [['name' => 'Asha Demo', 'age' => '30', 'gender' => 'Female', 'berth' => '0']]]);
+    $seats = $browser->location;
+    foreach ([[], ['999999'], ['1', '2'], [['x']]] as $chosen) {
+        same(422, $browser->submit($seats, ['seats' => $chosen])->status, 'Seats ' . json_encode($chosen));
+    }
+    same(410, $browser->get('/seats.php?draft=missing')->status, 'Unknown draft');
+    same(410, $browser->get('/book.php?train=1&date=2020-01-01&class=SL&quota=1')->status, 'Past date');
+});
+
+test('two visitors paying for one seat through the website: one succeeds', function () {
+    $link = booking_link(24);
+    $tries = [];
+    foreach ([visitor(), visitor()] as $browser) {
+        $payment = to_payment($browser, $link, 4);
+        $token = $browser->get($payment)->token();
+        $curl = curl_init(env_value('HTTP_BASE') . $payment);
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20,
+            CURLOPT_COOKIE => implode('; ', array_map(fn ($name, $value) => "$name=$value", array_keys($browser->cookies), $browser->cookies)),
+            CURLOPT_POSTFIELDS => http_build_query(['action' => 'pay', 'method' => 'simulated_upi', 'csrf' => $token])]);
+        $tries[] = [$browser, $payment, $curl];
+    }
+    $together = curl_multi_init();
+    foreach ($tries as [, , $curl]) {
+        curl_multi_add_handle($together, $curl);
+    }
+    do {
+        curl_multi_exec($together, $active);
+        curl_multi_select($together, 0.1);
+    } while ($active);
+    $results = [];
+    foreach ($tries as [$browser, $payment]) {
+        $browser->get($payment);
+        $results[] = str_starts_with($browser->location, '/ticket.php') ? 'ticket' : (str_contains($browser->body, 'Someone else booked') ? 'seat taken' : 'other');
+    }
+    sort($results);
+    same(['seat taken', 'ticket'], $results, 'Results');
+});
+
 if (!str_contains(fetch('/health.php')[1], 'server: apache')) {
     echo "SKIP  Apache rules (this copy of the website is not running in the Docker image)\n";
     return;
@@ -294,7 +445,7 @@ if (!str_contains(fetch('/health.php')[1], 'server: apache')) {
 
 test('private files cannot be requested', function () {
     foreach (['/.env', '/../.env.example', '/app/config.php', '/bin/migrate.php', '/database/migrations/001_baseline.sql',
-        '/User/db/or2s.sql', '/User/index.php', '/Admin/index.php', '/Dockerfile', '/.git/config'] as $path) {
+        '/User/db/or2s.sql', '/User/index.php', '/app/bookings.php', '/Admin/index.php', '/Dockerfile', '/.git/config'] as $path) {
         check(in_array(fetch($path)[0], [400, 403, 404], true), "$path should not be served");
     }
     check(in_array(fetch('/assets/')[0], [403, 404], true), 'Folder listings should be off');

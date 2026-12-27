@@ -100,8 +100,14 @@ function undone(callable $body): void
     }
 }
 
+// "php tests/run.php booking http" runs only the tests in those files.
+$only = array_slice($argv, 1);
 foreach (glob(__DIR__ . '/*_test.php') as $file) {
+    $before = $tests;
     require $file;
+    if ($only !== [] && !in_array(basename($file, '_test.php'), $only, true)) {
+        $tests = $before;
+    }
 }
 
 $failed = 0;

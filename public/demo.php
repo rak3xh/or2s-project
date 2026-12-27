@@ -16,4 +16,4 @@ if (too_many_attempts('demo-address', visitor_address(), 10, 60)) {
 $visitor = create_demo_visitor()
     ?? stop_with(503, 'The demo is full', 'All visitor accounts are in use. Try again later, or create an account.');
 sign_in_user($visitor);
-redirect('/account.php');
+redirect(landing_page());

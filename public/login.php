@@ -17,7 +17,7 @@ if (form_submitted()) {
     } elseif (($user = check_user_login($email, posted('password'))) !== null) {
         login_succeeded('user', $email);
         sign_in_user($user);
-        redirect('/account.php');
+        redirect(landing_page());
     } else {
         http_response_code(422);
         $problem = "That email and password don't match an active account.";
@@ -30,7 +30,7 @@ user_header(null, '/login.php');
 <main id="main" class="wrap form-page">
   <div>
     <h1>Log in</h1>
-    <?php message('good', take_flash()); message('bad', $problem) ?>
+    <?php message('info', isset($_SESSION['return_to']) && $problem === null ? 'Log in to continue your booking, or try the demo without an account.' : null); message('good', take_flash()); message('bad', $problem) ?>
     <form class="stack" method="post">
       <?= csrf_field() ?>
       <?php field('email', 'Email', ['type' => 'email', 'autocomplete' => 'username', 'value' => $email]) ?>
@@ -38,6 +38,7 @@ user_header(null, '/login.php');
       <button class="button button-main">Log in</button>
     </form>
     <p><a href="/forgot-password.php">Forgot your password?</a></p>
+    <form class="inline-offer" method="post" action="/demo.php"><?= csrf_field() ?><span>Just exploring?</span> <button class="button">Try the demo</button></form>
     <p>New here? <a href="/register.php">Create an account</a></p>
   </div>
   <?php form_aside('Adra Junction', 'ADRA, Adra division') ?>

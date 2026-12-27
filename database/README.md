@@ -16,6 +16,7 @@ original. Set `PRIVATE_DUMP` to a private copy to also check that nothing person
 | `003_trains_timetable.sql` | Links trains to stations by ID, clear departure and arrival columns, class codes, seats per train |
 | `004_bookings_seats.sql` | Booking ID, PNR, journey and status, passengers, and a rule that a seat is sold once per date |
 | `005_demo_data.sql` | Fictional times, fares, seats and 36 invented trains numbered from 99001 |
+| `006_payments_references.sql` | Simulated payment records, and a random reference and fare details on each booking |
 
 Nothing is dropped, renamed or emptied. Replaced columns stay and are marked "Retired" in the database.
 
@@ -30,4 +31,5 @@ Nothing is dropped, renamed or emptied. Replaced columns stay and are marked "Re
 ## Tests
 
 `php tests/run.php` creates its own temporary databases and removes only those.
+Add names, such as `php tests/run.php booking http`, to run only those files.
 GitHub runs it on every push against MySQL 8.4 and 9, inside the production Docker image.

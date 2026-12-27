@@ -31,7 +31,7 @@ if (form_submitted()) {
         } else {
             sign_in_user(find_user($id));
             flash('Your account is ready.');
-            redirect('/account.php');
+            redirect(landing_page());
         }
     }
     if ($problems !== []) {

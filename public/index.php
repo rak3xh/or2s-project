@@ -1,39 +1,54 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../app/accounts.php';
+require __DIR__ . '/../app/bookings.php';
 require __DIR__ . '/../app/layout.php';
-require __DIR__ . '/../app/trains.php';
 
 $user = current_user();
-$date = new DateTimeImmutable('tomorrow');
-$trains = array_slice(direct_trains('KGP', 'ADRA', $date), 0, 3);
+$tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
+$routes = [['ADRA', 'KGP'], ['KGP', 'RNC'], ['SRC', 'KGP'], ['DGHA', 'BKSC']];
 
-page_start('Railway reservation demonstration');
+page_start('Book a demonstration journey');
 user_header($user, '/');
 ?>
 <main id="main">
-<section class="wrap spec-hero">
+<section class="home-coach">
+  <div class="wrap">
+    <div class="home-intro">
+      <h1>Where would you like to go?</h1>
+      <p>Search, choose your seats and get a ticket. Every train, fare and payment here is fictional.</p>
+    </div>
+    <div class="home-windows" aria-hidden="true">
+      <img src="<?= asset('images/window-family.webp') ?>" width="460" height="438" alt="">
+      <img src="<?= asset('images/window-traveller.webp') ?>" width="460" height="438" alt="">
+    </div>
+  </div>
+</section>
+<div class="wrap home-search">
+  <?php message('info', take_flash()) ?>
+  <?php search_form(['from' => '', 'to' => '', 'date' => $tomorrow, 'class' => '', 'quota' => 1]) ?>
+</div>
+<section class="wrap home-more">
   <div>
-    <h1>Explore a railway reservation site</h1>
-    <p>Or2S is a portfolio project. Its trains, fares and passengers are fictional, so explore it freely.</p>
-    <?php message('info', take_flash()) ?>
-    <div class="spec-row hero-actions">
-    <?php if ($user === null): ?>
+    <h2>Try one of these</h2>
+    <ul class="route-links">
+    <?php foreach ($routes as [$from, $to]): ?>
+      <li><a href="/search.php?<?= e(http_build_query(['from' => $from, 'to' => $to, 'date' => $tomorrow, 'quota' => 1])) ?>"><?= e(served_stations()[$from] ?? $from) ?> <?= icon('arrow') ?> <?= e(served_stations()[$to] ?? $to) ?></a></li>
+    <?php endforeach ?>
+    </ul>
+  </div>
+  <?php if ($user === null): ?>
+  <div class="demo-panel">
+    <h2>No account needed</h2>
+    <p>The demo gives you your own temporary visitor, so you can book and cancel right away.</p>
+    <div class="spec-row">
       <form method="post" action="/demo.php"><?= csrf_field() ?><button class="button button-main">Try the demo</button></form>
       <a class="button" href="/register.php">Create account</a>
-    <?php else: ?>
-      <a class="button button-main" href="/account.php">Open your account</a>
-    <?php endif ?>
     </div>
-    <p class="hero-note"><a href="/admin/login.php">Look around the admin portal</a></p>
+    <p><a href="/admin/login.php">Look around the admin portal</a></p>
   </div>
-  <div class="nameboard"><span class="nameboard-name">Kharagpur Junction</span><span class="nameboard-code">KGP, Kharagpur division</span></div>
+  <?php endif ?>
 </section>
-<section class="spec"><div class="wrap">
-  <h2>Kharagpur to Adra, <?= $date->format('l j F') ?></h2>
-  <?php journey_list($trains) ?>
-</div></section>
 </main>
 <?php
 page_end();

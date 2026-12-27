@@ -98,7 +98,8 @@ function start_session(string $portal): void
 function begin_signed_in_session(int $accountId, string $passwordHash): void
 {
     session_regenerate_id(true);
-    $_SESSION = ['started' => time(), 'account' => $accountId, 'credential' => credential_mark($passwordHash)];
+    $_SESSION = ['started' => time(), 'account' => $accountId, 'credential' => credential_mark($passwordHash)]
+        + array_intersect_key($_SESSION, ['return_to' => true]);
 }
 
 function end_session(): void
@@ -141,7 +142,17 @@ function form_submitted(): bool
 /** One submitted text value. Anything that is not text becomes an empty string. */
 function posted(string $name): string
 {
-    $value = $_POST[$name] ?? '';
+    return text_value($_POST[$name] ?? '');
+}
+
+/** One value from the page address, with the same care. */
+function asked(string $name): string
+{
+    return trim(text_value($_GET[$name] ?? ''));
+}
+
+function text_value(mixed $value): string
+{
     return is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '';
 }
 

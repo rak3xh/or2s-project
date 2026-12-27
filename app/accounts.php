@@ -118,9 +118,25 @@ function current_user(): ?array
     return $user;
 }
 
+/** Sends strangers to the login page, and remembers which page of this site they wanted. */
 function require_user(): array
 {
-    return current_user() ?? redirect('/login.php');
+    $user = current_user();
+    if ($user === null) {
+        if ($_SERVER['REQUEST_METHOD'] === 'GET' && preg_match('~^/[a-z-]+\.php(\?[\w=&.%+-]*)?$~', $_SERVER['REQUEST_URI']) === 1) {
+            $_SESSION['return_to'] = $_SERVER['REQUEST_URI'];
+        }
+        redirect('/login.php');
+    }
+    return $user;
+}
+
+/** Where to go after logging in: the page asked for earlier, or the home page. */
+function landing_page(): string
+{
+    $page = $_SESSION['return_to'] ?? '/';
+    unset($_SESSION['return_to']);
+    return $page;
 }
 
 /**

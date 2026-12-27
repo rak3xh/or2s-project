@@ -16,9 +16,9 @@ function add_user(mysqli $c, string $email): int
 /** Books one passenger into one seat and returns the booking ID. */
 function add_booking(mysqli $c, int $user, string $pnr, int $seat, string $date = '2027-01-10'): int
 {
-    db_query("INSERT INTO booking (user_id, train_id, class_id, quota_id, person, ticket_amount, pnr, journey_date,
+    db_query("INSERT INTO booking (user_id, train_id, class_id, quota_id, person, ticket_amount, pnr, reference, journey_date,
             from_stop_id, to_stop_id, departs_at, arrives_at, payment_method)
-        SELECT ?, t.id, s.class_id, 1, 1, 200, ?, ?, t.from_stop_id, t.to_stop_id, '2027-01-10 06:00', '2027-01-10 09:00', 'simulated_upi'
+        SELECT ?, t.id, s.class_id, 1, 1, 200, ?, LEFT(SHA2(UUID(), 256), 16), ?, t.from_stop_id, t.to_stop_id, '2027-01-10 06:00', '2027-01-10 09:00', 'simulated_upi'
         FROM train_seats s JOIN trains t ON t.id = s.train_id WHERE s.id = ?", [$user, $pnr, $date, $seat], $c);
     $booking = $c->insert_id;
     db_query("INSERT INTO passengers (booking_id, f_name, l_name, age, gender, coach, seat_no)
