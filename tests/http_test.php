@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once ROOT . '/app/manage.php';
+
 /** A browser with its own cookies, talking to the running website named by HTTP_BASE. */
 final class Browser
 {
@@ -251,7 +253,8 @@ test('the view-only admin sees pages but cannot change anything', function () {
     [, $login] = registered('Private Person');
     $id = value(site(), 'SELECT id FROM users WHERE email = ?', [$login['email']]);
     $viewer = viewer();
-    foreach (['/admin/', '/admin/users.php', '/admin/account.php'] as $page) {
+    foreach (['/admin/', '/admin/users.php', '/admin/account.php', '/admin/trains.php', '/admin/train.php?id=1', '/admin/timetable.php', '/admin/timetable.php?train=1', '/admin/fares.php',
+        '/admin/stations.php', '/admin/station.php?id=1', '/admin/bookings.php', '/admin/messages.php', '/admin/activity.php'] as $page) {
         same(200, $viewer->get($page)->status, $page);
         check(str_contains($viewer->body, 'View-only demonstration'), "Notice on $page");
     }
@@ -436,6 +439,57 @@ test('two visitors paying for one seat through the website: one succeeds', funct
     }
     sort($results);
     same(['seat taken', 'ticket'], $results, 'Results');
+});
+
+test('the view-only admin cannot save trains, times, fares, stations or messages', function () {
+    $viewer = viewer();
+    $marks = fn () => rows(site(), 'SELECT (SELECT COUNT(*) FROM trains) AS a, (SELECT COUNT(*) FROM stops) AS b, (SELECT SUM(fare_per_km) FROM train_class) AS c, (SELECT COUNT(*) FROM admin_audit) AS d, (SELECT depart_time FROM timetable WHERE train_id = 1) AS e');
+    $before = $marks();
+    foreach (['/admin/train.php', '/admin/train.php?id=1', '/admin/timetable.php?train=1', '/admin/fares.php', '/admin/station.php', '/admin/station.php?id=1', '/admin/messages.php'] as $page) {
+        same(403, $viewer->submit($page, ['action' => 'delete', 'name' => 'Changed', 'departs' => '01:00', 'arrives' => '02:00'])->status, $page);
+    }
+    same($before, $marks(), 'Nothing changed');
+});
+
+test('the owner adds a station and a train, sets times, and passengers can book it', function () {
+    $owner = owner();
+    $code = 'ZZ' . chr(random_int(65, 90)) . chr(random_int(65, 90)) . chr(random_int(65, 90)) . chr(random_int(65, 90));
+    same("/admin/stations.php?q=$code", $owner->submit('/admin/station.php', ['code' => $code, 'name' => "Web Halt $code", 'division' => '1', 'action' => 'save'])->location, 'Station saved');
+    same(422, $owner->submit('/admin/station.php', ['code' => $code, 'name' => 'Another', 'division' => '1', 'action' => 'save'])->status, 'Repeated code');
+    $number = (string) random_int(70000, 89999);
+    $train = ['number' => $number, 'name' => 'Web <Test>', 'from' => 'ADRA', 'to' => $code, 'distance' => '90', 'division' => '1', 'active' => '1', 'classes' => ['SL']];
+    $owner->submit('/admin/train.php', $train);
+    check($owner->status === 422 && str_contains($owner->body, 'Web &lt;Test&gt;'), 'A bad name is explained and escaped');
+    $page = $owner->submit('/admin/train.php', ['name' => 'Web Test'] + $train)->location;
+    check(preg_match('~^/admin/timetable\.php\?train=(\d+)$~', $page, $match) === 1, "Next page: $page");
+    same($page, $owner->submit($page, ['departs' => '07:00', 'arrives' => '09:00', 'day' => '0', 'days' => DAYS, 'stops' => [['order' => '1', 'station' => 'BQA', 'arrives' => '08:00', 'halt' => '5', 'km' => '52']]])->location, 'Times saved');
+    check(str_contains($owner->get("/admin/train.php?id={$match[1]}")->body, '08:00'), 'The stop is shown');
+    $search = '/search.php?' . http_build_query(['from' => 'ADRA', 'to' => $code, 'date' => date('Y-m-d', strtotime('+9 days'))]);
+    check(str_contains((new Browser())->get($search)->body, 'Web Test'), 'Passengers find the train');
+    check(str_contains($owner->get('/admin/activity.php')->body, "$number Web Test"), 'It is in the activity log');
+    foreach (['/admin/trains.php?q=' . $number, '/admin/bookings.php?q=nothing', '/admin/trains.php?page=2', '/admin/users.php?type=demo&status=active', '/admin/timetable.php?day=Mon', '/admin/stations.php?use=no'] as $list) {
+        same(200, $owner->get($list)->status, $list);
+    }
+    check(str_contains((new Browser())->get("/train.php?number=$number")->body, '08:05'), 'Passengers see the stop');
+    same(404, (new Browser())->get('/train.php?number=1')->status, 'Unknown train');
+    foreach (['/admin/train.php?id=999999', '/admin/booking.php?id=0', '/admin/user.php?id=0', '/admin/station.php?id=999999', '/admin/timetable.php?train=0'] as $missing) {
+        same(404, $owner->get($missing)->status, $missing);
+    }
+});
+
+test('admins find a booking by PNR; the view-only admin does not see its passengers', function () {
+    $passenger = visitor();
+    $payment = to_payment($passenger, booking_link(26), 6);
+    $passenger->submit($payment, ['action' => 'pay', 'method' => 'simulated_upi']);
+    $row = rows(site(), 'SELECT b.id, b.pnr, p.f_name, p.l_name FROM booking b JOIN passengers p ON p.booking_id = b.id ORDER BY b.id DESC LIMIT 1')[0];
+    $name = trim($row['f_name'] . ' ' . $row['l_name']);
+    foreach (['owner' => owner(), 'viewer' => viewer()] as $who => $browser) {
+        check(str_contains($browser->get('/admin/bookings.php?q=' . $row['pnr'])->body, "/admin/booking.php?id={$row['id']}"), "$who finds it");
+        $browser->get("/admin/booking.php?id={$row['id']}");
+        same(200, $browser->status, "$who opens it");
+        same($who === 'owner', str_contains($browser->body, $name), "$who sees the passenger name");
+        check(!str_contains($browser->body, '$2y$'), 'No password hash');
+    }
 });
 
 if (!str_contains(fetch('/health.php')[1], 'server: apache')) {

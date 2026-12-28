@@ -39,7 +39,7 @@ jobs:
 
       - name: Check PHP syntax
         run: |
-          docker run --rm -v "$PWD:/repo:ro" -w /repo or2s sh -c 'find app bin public tests User Admin -name "*.php" -print0 | xargs -0 -n1 php -l > /tmp/lint || { grep -v "^No syntax" /tmp/lint; exit 1; }'
+          docker run --rm -v "$PWD:/repo:ro" -w /repo or2s sh -c 'find app bin public tests User -name "*.php" -print0 | xargs -0 -n1 php -l > /tmp/lint || { grep -v "^No syntax" /tmp/lint; exit 1; }'
 
       - name: Start MySQL within Railway's free memory limit
         run: |

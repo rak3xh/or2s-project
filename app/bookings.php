@@ -98,7 +98,7 @@ function seats_on(int $trainId, string $class, string $date): array
             'SELECT s.id, s.coach, s.seat_no, s.berth_id, r.train_seat_id IS NOT NULL AS taken
                FROM train_seats s JOIN train_class c ON c.class_id = s.class_id
                LEFT JOIN seat_reservations r ON r.train_seat_id = s.id AND r.journey_date = ?
-              WHERE s.train_id = ? AND c.class_code = ? ORDER BY s.coach, s.seat_no',
+              WHERE s.train_id = ? AND s.is_active AND c.class_code = ? ORDER BY s.coach, s.seat_no',
             [$date, $trainId, $class]
         )->fetch_all(MYSQLI_ASSOC)
     );
@@ -270,6 +270,8 @@ function finish_payment(int $userId, string $reference, string $method, bool $ap
 /** Saves a booking inside the caller's transaction and returns its ID. */
 function save_booking(int $userId, array $order, int $paid, string $method): int
 {
+    // Waits for an admin who is changing this train, and makes the next one wait for this booking.
+    db_query('SELECT id FROM trains WHERE id = ? FOR SHARE', [$order['train']]);
     check_booking_limit($userId);
     ['train' => $train, 'class' => $class, 'seats' => $seats, 'total' => $total] = check_order($order);
     if ($total !== $paid) {
@@ -277,12 +279,14 @@ function save_booking(int $userId, array $order, int $paid, string $method): int
     }
     db_query(
         'INSERT INTO booking (user_id, train_id, class_id, quota_id, person, ticket_amount, fare_each, distance_km, pnr, reference,
-                              journey_date, from_stop_id, to_stop_id, departs_at, arrives_at, payment_method)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                              journey_date, from_stop_id, to_stop_id, departs_at, arrives_at, payment_method,
+                              train_num, train_name, from_code, from_name, to_code, to_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$userId, $train['id'], $class['id'], $order['quota'], count($seats), $total, $class['fare'], $train['distance'],
             random_int(1, 9) . str_pad((string) random_int(0, 999_999_999), 9, '0', STR_PAD_LEFT), bin2hex(random_bytes(8)),
             $train['date'], $train['origin_id'], $train['destination_id'],
-            $train['departs']->format('Y-m-d H:i:s'), $train['arrives']->format('Y-m-d H:i:s'), $method]
+            $train['departs']->format('Y-m-d H:i:s'), $train['arrives']->format('Y-m-d H:i:s'), $method,
+            $train['number'], $train['name'], $train['origin'], $train['origin_name'], $train['destination'], $train['destination_name']]
     );
     $booking = db()->insert_id;
     $taken = [];
@@ -303,13 +307,10 @@ function save_booking(int $userId, array $order, int $paid, string $method): int
 
 const BOOKING_DETAILS =
     'SELECT b.id, b.reference, b.pnr, b.status, b.person, b.ticket_amount, b.fare_each, b.distance_km, b.journey_date, b.departs_at,
-            b.arrives_at, b.book_date, b.cancelled_at, b.payment_method, b.train_id, t.train_num, t.train_name,
-            f.stop_code AS origin, f.stop_name AS origin_name, d.stop_code AS destination, d.stop_name AS destination_name,
+            b.arrives_at, b.book_date, b.cancelled_at, b.payment_method, b.train_id, b.train_num, b.train_name,
+            b.from_code AS origin, b.from_name AS origin_name, b.to_code AS destination, b.to_name AS destination_name,
             c.class_code, c.class_name, q.quota_name, p.status AS payment_status, p.reference AS payment_reference
        FROM booking b
-       JOIN trains t ON t.id = b.train_id
-       JOIN stops f ON f.stop_id = b.from_stop_id
-       JOIN stops d ON d.stop_id = b.to_stop_id
        JOIN train_class c ON c.class_id = b.class_id
        JOIN train_quota q ON q.quota_id = b.quota_id
        LEFT JOIN payments p ON p.booking_id = b.id ';
@@ -328,15 +329,20 @@ function booking_of(int $userId, string $referenceOrPnr): ?array
 {
     $booking = db_query(BOOKING_DETAILS . 'WHERE b.user_id = ? AND (b.reference = ? OR b.pnr = ?)', [$userId, $referenceOrPnr, $referenceOrPnr])->fetch_assoc();
     if ($booking !== null) {
-        $booking['passengers'] = db_query(
+        $booking['passengers'] = passengers_of($booking['id']);
+    }
+    return $booking;
+}
+
+function passengers_of(int $bookingId): array
+{
+    return db_query(
             "SELECT TRIM(CONCAT(p.f_name, ' ', p.l_name)) AS name, p.age, p.gender, p.coach, p.seat_no, s.berth_id AS berth
                FROM passengers p JOIN booking b ON b.id = p.booking_id
                LEFT JOIN train_seats s ON s.train_id = b.train_id AND s.coach = p.coach AND s.seat_no = p.seat_no
               WHERE p.booking_id = ? ORDER BY p.id",
-            [$booking['id']]
+            [$bookingId]
         )->fetch_all(MYSQLI_ASSOC);
-    }
-    return $booking;
 }
 
 /** Cancels one of this user's own upcoming bookings and frees its seats. False when it cannot be cancelled. */

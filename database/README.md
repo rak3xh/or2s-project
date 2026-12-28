@@ -17,6 +17,7 @@ original. Set `PRIVATE_DUMP` to a private copy to also check that nothing person
 | `004_bookings_seats.sql` | Booking ID, PNR, journey and status, passengers, and a rule that a seat is sold once per date |
 | `005_demo_data.sql` | Fictional times, fares, seats and 36 invented trains numbered from 99001 |
 | `006_payments_references.sql` | Simulated payment records, and a random reference and fare details on each booking |
+| `007_admin_portal.sql` | Train and station names kept on each ticket, withdrawn seats, stops along the way, and a log of admin changes |
 
 Nothing is dropped, renamed or emptied. Replaced columns stay and are marked "Retired" in the database.
 

@@ -33,8 +33,8 @@ user_header($user, '/schedules.php');
     <?php foreach ($trains as $train): ?>
       <tr><td><strong><?= substr($train['depart_time'], 0, 5) ?></strong></td><td><?= e($train['origin_name']) ?></td>
         <td><strong><?= substr($train['arrive_time'], 0, 5) ?></strong><?= $train['arrive_day'] > 0 ? ' <span class="muted">next day</span>' : '' ?></td><td><?= e($train['destination_name']) ?></td>
-        <td><?= $train['train_num'] ?> <?= e($train['train_name']) ?></td>
-        <td><?= substr_count($train['runs_on'], ',') === 6 ? 'Every day' : e(str_replace(',', ', ', $train['runs_on'])) ?></td>
+        <td><a href="/train.php?number=<?= $train['train_num'] ?>"><?= $train['train_num'] ?> <?= e($train['train_name']) ?></a></td>
+        <td><?= e(days_text($train['runs_on'])) ?></td>
         <td><a href="/search.php?<?= e(http_build_query(['from' => $train['origin'], 'to' => $train['destination'], 'date' => $tomorrow, 'quota' => 1])) ?>">Find seats<span class="visually-hidden"> on <?= e($train['train_name']) ?></span></a></td></tr>
     <?php endforeach ?>
     </tbody>

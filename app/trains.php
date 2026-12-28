@@ -15,7 +15,8 @@ function served_stations(): array
     static $stations = null;
     return $stations ??= array_column(db_query(
         'SELECT stop_code AS code, stop_name AS name FROM stops
-          WHERE stop_id IN (SELECT from_stop_id FROM trains WHERE is_active UNION SELECT to_stop_id FROM trains WHERE is_active)
+          WHERE stop_id IN (SELECT from_stop_id FROM trains JOIN timetable ON train_id = trains.id WHERE is_active
+                             UNION SELECT to_stop_id FROM trains JOIN timetable ON train_id = trains.id WHERE is_active)
           ORDER BY stop_name'
     )->fetch_all(MYSQLI_ASSOC), 'name', 'code');
 }
@@ -112,7 +113,7 @@ function trains_on(array $trainIds, DateTimeImmutable $date): array
            JOIN stops f ON f.stop_id = t.from_stop_id
            JOIN stops d ON d.stop_id = t.to_stop_id
            JOIN timetable tt ON tt.train_id = t.id AND FIND_IN_SET(?, tt.runs_on)
-           JOIN train_seats s ON s.train_id = t.id
+           JOIN train_seats s ON s.train_id = t.id AND s.is_active
            JOIN train_class c ON c.class_id = s.class_id
            LEFT JOIN seat_reservations r ON r.train_seat_id = s.id AND r.journey_date = ?
           WHERE t.is_active AND t.id IN (' . implode(',', array_fill(0, count($trainIds), '?')) . ')
@@ -185,6 +186,37 @@ function next_direct_date(string $fromCode, string $toCode, DateTimeImmutable $d
         }
     }
     return null;
+}
+
+/** Stops between a train's first and last station, in order. */
+function train_stops(int $trainId): array
+{
+    return db_query(
+        'SELECT s.stop_id, s.stop_code AS code, s.stop_name AS name, ts.arrives_after, ts.halt_minutes, ts.distance_km
+           FROM train_stops ts JOIN stops s ON s.stop_id = ts.stop_id WHERE ts.train_id = ? ORDER BY ts.position',
+        [$trainId]
+    )->fetch_all(MYSQLI_ASSOC);
+}
+
+/** Everything about one train, whether or not it is running. */
+function train_details(int $id): ?array
+{
+    $train = db_query(
+        "SELECT t.id, t.train_num, t.train_name, t.distance, t.division_id, t.is_active, t.from_stop_id, t.to_stop_id,
+                f.stop_code AS origin, f.stop_name AS origin_name, d.stop_code AS destination, d.stop_name AS destination_name,
+                tt.depart_time, tt.arrive_time, tt.arrive_day, tt.runs_on,
+                (SELECT COUNT(*) FROM booking b WHERE b.train_id = t.id AND b.status = 'confirmed' AND b.departs_at > NOW()) AS upcoming
+           FROM trains t JOIN stops f ON f.stop_id = t.from_stop_id JOIN stops d ON d.stop_id = t.to_stop_id
+           LEFT JOIN timetable tt ON tt.train_id = t.id WHERE t.id = ?",
+        [$id]
+    )->fetch_assoc();
+    if ($train !== null) {
+        $train['stops'] = train_stops($id);
+        $train['classes'] = array_column(db_query(
+            'SELECT DISTINCT c.class_code FROM train_seats s JOIN train_class c ON c.class_id = s.class_id WHERE s.train_id = ? AND s.is_active ORDER BY 1', [$id]
+        )->fetch_all(), 0);
+    }
+    return $train;
 }
 
 function has_free_seat(array $train): bool

@@ -406,6 +406,66 @@ a.class-option:hover { background: var(--yellow-tint); border-color: var(--ink);
   .admin-page { align-content: stretch; }
 }
 
+.counts dd a { color: inherit; text-decoration-thickness: 1px; }
+.counts dd small { color: var(--muted); font-size: var(--text-small); font-weight: 400; }
+.admin-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-3); }
+.admin-filters .field { flex: 1 1 9rem; max-width: 16rem; }
+.admin-form { max-width: 48rem; }
+.form-pair { display: grid; gap: var(--space-4); align-items: start; }
+.choices { display: grid; gap: var(--space-2); }
+.choices legend { margin-bottom: var(--space-2); font-weight: 600; }
+.choices-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.panel { display: grid; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.panel h2 { font-size: 1.125rem; }
+.panel.trip-facts { max-width: 36rem; gap: 0; }
+.feed, .plain-list, .message-list, .bar-list, .timeline { list-style: none; }
+.feed li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-top: 1px solid var(--line); }
+.feed li:first-child { border-top: 0; }
+.feed li > span:not(.status) { flex: 1; min-width: 0; }
+.feed small { display: block; color: var(--muted); font-size: 0.8125rem; }
+.message-list { display: grid; gap: var(--space-3); max-width: 48rem; }
+.message-text { overflow-wrap: anywhere; }
+.timeline li { padding: var(--space-1) 0 var(--space-3) var(--space-4); border-left: 3px solid var(--maroon); }
+.timeline time { display: block; color: var(--muted); }
+.stop-table td { vertical-align: top; }
+.stop-table .has-problem td { background: var(--bad-tint); }
+.cell { min-height: 2.375rem; padding: 0 var(--space-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.cell[aria-invalid] { border: 2px solid var(--bad); }
+.cell-order, .cell-halt { width: 4.5rem; }
+.cell-km { width: 6rem; }
+.cell-station { width: 15rem; }
+.cell ~ .field-error { display: block; max-width: 15rem; white-space: normal; }
+.table .wraps-tight { min-width: 9rem; white-space: normal; }
+.admin-filters .field input, .admin-filters .field select { height: var(--control); }
+.table .wraps { min-width: 16rem; white-space: normal; }
+fieldset:disabled .button-main, .button:disabled { opacity: 0.55; cursor: not-allowed; }
+fieldset:disabled .cell, fieldset:disabled .field input, fieldset:disabled .field select { background: var(--paper); }
+
+/* Charts: one measure each, always maroon */
+.chart-box { overflow-x: auto; }
+.chart { display: block; width: 100%; min-width: 36rem; height: auto; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.chart .grid { stroke: var(--line); }
+.chart .hit { fill: transparent; }
+.chart g:hover .hit { fill: var(--maroon-tint); }
+.chart .bar, .bar-list .bar { fill: var(--maroon); }
+.bar-list { display: grid; gap: var(--space-3); }
+.bar-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-3); }
+.bar-list li span + span { color: var(--muted); }
+.bar-list svg { grid-column: 1 / -1; }
+.bar-list .rail { fill: var(--maroon-tint); }
+
+/* Confirmation */
+.confirm { width: min(26rem, calc(100vw - 2rem)); padding: var(--space-5); border: 0; border-top: 6px solid var(--yellow); border-radius: var(--radius); }
+.confirm::backdrop { background: rgb(36 20 22 / 0.55); }
+.confirm p { margin-bottom: var(--space-5); font-size: var(--text-lead); font-weight: 600; }
+@media (min-width: 40rem) {
+  .form-pair { grid-template-columns: 1fr 1fr; }
+  .form-three { grid-template-columns: repeat(3, 1fr); }
+  .choices { grid-template-columns: 1fr 1fr; }
+  .choices legend, .choices > .field-error { grid-column: 1 / -1; }
+}
+
 /* Design system page */
 .spec { padding-block: var(--space-7); border-bottom: 1px solid var(--line); }
 .spec > .wrap { display: grid; gap: var(--space-5); }

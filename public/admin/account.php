@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../../app/admin.php';
+require __DIR__ . '/../../app/manage.php';
 require __DIR__ . '/../../app/layout.php';
 
 $admin = require_admin();
@@ -18,6 +18,7 @@ if (form_submitted()) {
     if ($problems === []) {
         $hash = hash_password(posted('password'));
         db_query('UPDATE admin_profile SET password = ? WHERE id = ?', [$hash, $admin['id']]);
+        record_action($admin, 'Changed password of', 'account', $admin['id'], 'Own account');
         begin_signed_in_session($admin['id'], $hash);
         flash('Password changed. Any other devices have been logged out.');
         redirect('/admin/account.php');

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/language.php';
 
 const DEMO_NOTICE = 'Fictional demonstration data. No real trains, tickets or payments.';
 
@@ -70,7 +71,9 @@ function admin_start(array $admin, string $title, string $current): void
 {
     page_start($title . ' (admin)');
     echo '<div class="admin admin-page"><nav class="admin-nav" aria-label="Admin"><a class="brand" href="/admin/">Or2S <small>Admin</small></a><ul>';
-    foreach (['/admin/' => 'Dashboard', '/admin/users.php' => 'Users', '/admin/account.php' => 'Your account'] as $path => $label) {
+    foreach (['/admin/' => 'Dashboard', '/admin/bookings.php' => 'Bookings', '/admin/trains.php' => 'Trains', '/admin/timetable.php' => 'Timetable',
+        '/admin/fares.php' => 'Fares', '/admin/stations.php' => 'Stations', '/admin/users.php' => 'Users', '/admin/messages.php' => 'Messages',
+        '/admin/activity.php' => 'Activity', '/admin/account.php' => 'Your account'] as $path => $label) {
         echo '<li><a href="' . $path . '"' . ($path === $current ? ' aria-current="page"' : '') . '>' . $label . '</a></li>';
     }
     echo '</ul></nav><div class="admin-side"><header class="admin-top"><span>' . e($admin['name']) . '</span>'
@@ -85,6 +88,98 @@ function admin_end(): void
 {
     echo '</main></div></div>';
     page_end();
+}
+
+/** Links to the other pages of a list, keeping its filters. */
+function pager(array $list, array $filters): void
+{
+    if ($list['pages'] < 2) {
+        return;
+    }
+    $link = fn (int $page, string $text) => '<a class="button" href="?' . e(http_build_query(array_filter($filters, fn ($v) => $v !== '') + ['page' => $page])) . '">' . $text . '</a>';
+    echo '<nav class="spec-row" aria-label="Pages">' . ($list['page'] > 1 ? $link($list['page'] - 1, 'Previous') : '')
+        . '<span>Page ' . $list['page'] . ' of ' . $list['pages'] . '</span>' . ($list['page'] < $list['pages'] ? $link($list['page'] + 1, 'Next') : '') . '</nav>';
+}
+
+/** A labelled list of choices. */
+function select_field(string $name, string $label, array $options, string|int $value, ?string $error = null): void
+{
+    echo '<div class="field"><label for="' . $name . '">' . e($label) . '</label><select id="' . $name . '" name="' . $name . '"'
+        . ($error !== null ? ' aria-invalid="true" aria-describedby="' . $name . '-note"' : '') . '>';
+    foreach ($options as $key => $text) {
+        echo '<option value="' . e((string) $key) . '"' . ((string) $key === (string) $value ? ' selected' : '') . '>' . e($text) . '</option>';
+    }
+    echo '</select>' . ($error !== null ? '<span class="field-error" id="' . $name . '-note">' . e($error) . '</span>' : '') . '</div>';
+}
+
+function booking_status(string $status, bool $past): void
+{
+    [$kind, $text] = $status === 'cancelled' ? ['bad', 'Cancelled'] : ($past ? ['waiting', 'Completed'] : ['good', 'Confirmed']);
+    echo '<span class="status status-' . $kind . '">' . $text . '</span>';
+}
+
+/** One bar for each day, with a table for people who cannot use the picture. */
+function day_chart(array $days): void
+{
+    $most = max($days);
+    $step = max(1, (int) ceil($most / 4));
+    $top = $step * (int) ceil($most / $step);
+    $width = 720 / count($days);
+    $svg = '';
+    for ($line = 0; $line <= $top; $line += $step) {
+        $y = 170 - 160 * $line / $top;
+        $svg .= '<line class="grid" x1="36" x2="756" y1="' . $y . '" y2="' . $y . '"/><text x="28" y="' . ($y + 4) . '" text-anchor="end">' . $line . '</text>';
+    }
+    $rows = '';
+    foreach (array_keys($days) as $i => $day) {
+        $x = 36 + $i * $width;
+        $date = date('j M', strtotime($day));
+        $height = 160 * $days[$day] / $top;
+        $r = min(4, $height);
+        $wide = $width - 4;
+        $svg .= '<g><title>' . $date . ': ' . $days[$day] . '</title><rect class="hit" x="' . $x . '" y="10" width="' . $width . '" height="160"/>'
+            . ($height > 0 ? '<path class="bar" d="M' . ($x + 2) . ' 170v-' . ($height - $r) . "q0-$r $r-{$r}h" . ($wide - 2 * $r) . "q$r 0 $r {$r}v" . ($height - $r) . 'z"/>' : '') . '</g>'
+            . ($i % 7 === count($days) % 7 - 1 || $i === count($days) - 1 ? '<text x="' . ($x + $width / 2) . '" y="190" text-anchor="middle">' . $date . '</text>' : '');
+        $rows .= $days[$day] > 0 ? "<tr><td>$date</td><td>{$days[$day]}</td></tr>" : '';
+    }
+    echo '<div class="chart-box" tabindex="0" role="region" aria-label="Chart of tickets booked each day"><svg class="chart figures" viewBox="0 0 764 198" role="img" aria-label="Tickets booked on each of the last ' . count($days) . ' days, ' . array_sum($days) . ' in total">' . $svg . '</svg></div>'
+        . '<details><summary>Show as a table</summary><table class="table figures"><thead><tr><th>Day</th><th>Tickets</th></tr></thead><tbody>' . $rows . '</tbody></table></details>';
+}
+
+/** Labelled horizontal bars. Every value is also written out. */
+function bar_list(array $rows, ?float $full = null): void
+{
+    $full ??= max(array_column($rows, 'value'));
+    echo '<ul class="bar-list figures">';
+    foreach ($rows as $row) {
+        echo '<li><span>' . e($row['label']) . '</span><span>' . e($row['text']) . '</span><svg width="100%" height="8" aria-hidden="true"><rect class="rail" width="100%" height="8" rx="4"/><rect class="bar" width="'
+            . round(max(1, 100 * $row['value'] / $full), 1) . '%" height="8" rx="4"/></svg></li>';
+    }
+    echo '</ul>';
+}
+
+/** "Every day", or the days in a train's runs_on list. */
+function days_text(string $days): string
+{
+    return substr_count($days, ',') === 6 ? t('Every day') : implode(', ', array_map(fn ($day) => t($day), explode(',', $days)));
+}
+
+/** Every station a train calls at, in order. Needs the result of train_details(). */
+function train_route(array $train): void
+{
+    $start = strtotime('2000-01-01 ' . $train['depart_time']);
+    $end = strtotime('2000-01-01 ' . $train['arrive_time']) + 86400 * $train['arrive_day'];
+    $rows = [[$train['origin_name'], $train['origin'], null, $start, 0]];
+    foreach ($train['stops'] as $stop) {
+        $at = $start + 60 * $stop['arrives_after'];
+        $rows[] = [$stop['name'], $stop['code'], $at, $at + 60 * $stop['halt_minutes'], $stop['distance_km']];
+    }
+    $rows[] = [$train['destination_name'], $train['destination'], $end, null, round($train['distance'])];
+    echo '<div class="table-box" tabindex="0" role="region" aria-label="Route"><table class="table figures"><thead><tr><th>' . t('Station') . '</th><th>' . t('Arrives') . '</th><th>' . t('Departs') . '</th><th class="number">' . t('Km') . '</th></tr></thead><tbody>';
+    foreach ($rows as [$name, $code, $in, $out, $km]) {
+        echo '<tr><td><strong>' . e($name) . '</strong> <span class="muted">' . e($code) . '</span></td><td>' . ($in === null ? '' : date('H:i', $in)) . '</td><td>' . ($out === null ? '' : date('H:i', $out)) . '</td><td class="number">' . $km . '</td></tr>';
+    }
+    echo '</tbody></table></div>';
 }
 
 /** Shows one message. $kind is good, bad or info. */
@@ -125,7 +220,7 @@ function journey_list(array $trains, ?int $quota = null): void
 {
     echo '<ul class="journeys">';
     foreach ($trains as $train) {
-        echo '<li class="journey"><div><h3>' . e($train['name']) . '</h3><span class="muted figures">' . $train['number'] . '</span></div>';
+        echo '<li class="journey"><div><h3>' . e($train['name']) . '</h3><a class="muted figures" href="/train.php?number=' . $train['number'] . '">' . $train['number'] . ', ' . t('route') . '</a></div>';
         journey_times($train['departs'], $train['arrives']);
         class_options($train, $quota);
         echo '</li>';

@@ -43,6 +43,50 @@ for (const button of document.querySelectorAll('[data-swap]')) {
   });
 }
 
+// On narrow screens, show the newest days of a chart and the current page in the admin menu.
+for (const box of document.querySelectorAll('.chart-box')) box.scrollLeft = box.scrollWidth;
+const currentPage = document.querySelector('.admin-nav [aria-current]');
+if (currentPage && window.innerWidth < 1000) {
+  for (let box = currentPage.parentElement; box !== document.body; box = box.parentElement) {
+    if (box.scrollWidth > box.clientWidth) box.scrollLeft = currentPage.offsetLeft - 16;
+  }
+}
+
+// Ask before a change that matters. data-confirm-unless names a box that makes asking unnecessary.
+document.addEventListener('submit', (event) => {
+  const button = event.submitter;
+  const form = event.target;
+  if (!button?.dataset.confirm || form.dataset.sure || form.elements[button.dataset.confirmUnless]?.checked) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const box = document.createElement('dialog');
+  const text = document.createElement('p');
+  const row = document.createElement('div');
+  const yes = document.createElement('button');
+  const no = document.createElement('button');
+  box.className = 'confirm';
+  text.id = 'confirm-text';
+  box.setAttribute('aria-labelledby', text.id);
+  row.className = 'spec-row';
+  text.textContent = button.dataset.confirm;
+  yes.className = 'button button-main';
+  yes.textContent = button.textContent;
+  no.className = 'button';
+  no.textContent = 'Go back';
+  row.append(yes, no);
+  box.append(text, row);
+  document.body.append(box);
+  no.addEventListener('click', () => box.close());
+  yes.addEventListener('click', () => {
+    form.dataset.sure = 'yes';
+    box.close();
+    form.requestSubmit(button);
+  });
+  box.addEventListener('close', () => box.remove());
+  box.showModal();
+  no.focus();
+}, true);
+
 // Show that a form is being sent, and ignore a second click
 for (const form of document.querySelectorAll('form[data-loading]')) {
   form.addEventListener('submit', (event) => {

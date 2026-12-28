@@ -1,10 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../../app/admin.php';
+require __DIR__ . '/../../app/manage.php';
 require __DIR__ . '/../../app/layout.php';
-
-const USERS_PER_PAGE = 25;
 
 $admin = require_admin();
 $link = null;
@@ -16,11 +14,12 @@ if (form_submitted()) {
         if ($token === null) {
             $problem = 'A link can be made only for an active, registered account.';
         } else {
+            record_action($admin, 'Made a reset link for', 'user', $id, "Account number $id");
             $site = env_value('APP_URL', (is_production() ? 'https://' : 'http://') . $_SERVER['HTTP_HOST']);
             $link = rtrim($site, '/') . '/reset-password.php?token=' . $token;
         }
     } elseif (in_array(posted('action'), ['active', 'disabled'], true)) {
-        db_query('UPDATE users SET status = ? WHERE id = ? AND is_demo = FALSE', [posted('action'), $id]);
+        set_user_status($admin, $id, posted('action'));
         flash(posted('action') === 'disabled' ? 'Account disabled. That person is logged out.' : 'Account enabled.');
         redirect('/admin/users.php');
     }
@@ -28,17 +27,15 @@ if (form_submitted()) {
 
 // View-only visitors can search only generated addresses, or a search would reveal hidden details.
 $full = $admin['role'] === 'full';
-$search = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
-$page = max(1, (int) (is_string($_GET['page'] ?? null) ? $_GET['page'] : 1));
-$where = "(? = '' OR (? AND f_name LIKE ?) OR (email LIKE ? AND (? OR email LIKE '%@example.invalid')))";
-$like = '%' . addcslashes($search, '%_\\') . '%';
+$filters = ['q' => asked('q'), 'type' => asked('type'), 'status' => asked('status')];
+$search = $filters['q'];
+$where = "(? = '' OR (? AND f_name LIKE ?) OR (email LIKE ? AND (? OR email LIKE '%@example.invalid')))"
+    . (['registered' => ' AND is_demo = FALSE', 'demo' => ' AND is_demo'][$filters['type']] ?? '')
+    . (['active' => " AND status = 'active'", 'disabled' => " AND status = 'disabled'"][$filters['status']] ?? '');
+$like = text_match($search);
 $values = [$search, (int) $full, $like, $like, (int) $full];
-$total = db_query("SELECT COUNT(*) FROM users WHERE $where", $values)->fetch_row()[0];
-$users = db_query(
-    "SELECT id, TRIM(CONCAT(f_name, ' ', l_name)) AS name, email, status, is_demo, created_at, last_login_at
-       FROM users WHERE $where ORDER BY id DESC LIMIT ? OFFSET ?",
-    [...$values, USERS_PER_PAGE, ($page - 1) * USERS_PER_PAGE]
-)->fetch_all(MYSQLI_ASSOC);
+$list = page_of("id, TRIM(CONCAT(f_name, ' ', l_name)) AS name, email, status, is_demo, created_at, last_login_at", "users WHERE $where", 'id DESC', $values, (int) asked('page'));
+$users = $list['rows'];
 
 admin_start($admin, 'Users', '/admin/users.php');
 message('good', take_flash());
@@ -49,7 +46,12 @@ if ($link !== null): ?>
   <input id="link" value="<?= e($link) ?>" readonly data-copy>
 </div></section>
 <?php endif ?>
-<form class="admin-search" role="search"><div class="field"><label for="q">Search by name or email</label><input id="q" name="q" type="search" value="<?= e($search) ?>"></div><button class="button">Search</button></form>
+<form class="admin-filters" role="search" data-loading="Searching">
+  <div class="field"><label for="q">Name or email</label><input id="q" name="q" type="search" value="<?= e($search) ?>"></div>
+  <?php select_field('type', 'Type', ['' => 'All', 'registered' => 'Registered', 'demo' => 'Demo visitors'], $filters['type']) ?>
+  <?php select_field('status', 'Status', ['' => 'All', 'active' => 'Active', 'disabled' => 'Disabled'], $filters['status']) ?>
+  <button class="button">Search</button>
+</form>
 <?php if ($users === []): ?>
 <p class="muted">No users match. <a href="/admin/users.php">Show all users</a></p>
 <?php else: ?>
@@ -58,25 +60,19 @@ if ($link !== null): ?>
   <tbody>
   <?php foreach ($users as $row): $row = user_for_display($row, $admin); $active = $row['status'] === 'active' ?>
     <tr>
-      <td><?= e($row['name']) ?></td><td><span class="cut" title="<?= e($row['email']) ?>"><?= e($row['email']) ?></span></td>
+      <td><a href="/admin/user.php?id=<?= $row['id'] ?>"><?= e($row['name']) ?></a></td><td><span class="cut" title="<?= e($row['email']) ?>"><?= e($row['email']) ?></span></td>
       <td><?= $row['is_demo'] ? 'Demo visitor' : 'Registered' ?></td>
       <td><span class="status <?= $active ? 'status-good' : 'status-bad' ?>"><?= $active ? 'Active' : 'Disabled' ?></span></td>
       <td><?= $row['last_login_at'] === null ? 'Never' : (new DateTimeImmutable($row['last_login_at']))->format('j M Y, H:i') ?></td>
       <td><?php if ($row['is_demo']): ?><span class="muted">Deleted automatically</span><?php else: ?>
         <form class="row-actions" method="post"><?= csrf_field() ?><input type="hidden" name="user" value="<?= $row['id'] ?>">
           <button class="button" name="action" value="reset"<?= $full && $active ? '' : ' disabled' ?>>Reset link</button>
-          <button class="button<?= $active ? ' button-danger' : '' ?>" name="action" value="<?= $active ? 'disabled' : 'active' ?>"<?= $full ? '' : ' disabled' ?>><?= $active ? 'Disable' : 'Enable' ?></button>
+          <button class="button<?= $active ? ' button-danger' : '' ?>" name="action" value="<?= $active ? 'disabled' : 'active' ?>"<?= $active ? ' data-confirm="Disable this account? The person is logged out at once and cannot log in."' : '' ?><?= $full ? '' : ' disabled' ?>><?= $active ? 'Disable' : 'Enable' ?></button>
         </form><?php endif ?></td>
     </tr>
   <?php endforeach ?>
   </tbody>
 </table></div>
 <?php endif;
-if ($total > USERS_PER_PAGE): ?>
-<nav class="spec-row" aria-label="Pages">
-  <?php if ($page > 1): ?><a class="button" href="?<?= e(http_build_query(['q' => $search, 'page' => $page - 1])) ?>">Newer</a><?php endif ?>
-  <span>Page <?= $page ?> of <?= (int) ceil($total / USERS_PER_PAGE) ?></span>
-  <?php if ($page * USERS_PER_PAGE < $total): ?><a class="button" href="?<?= e(http_build_query(['q' => $search, 'page' => $page + 1])) ?>">Older</a><?php endif ?>
-</nav>
-<?php endif;
+pager($list, $filters);
 admin_end();

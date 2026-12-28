@@ -17,9 +17,11 @@ function add_user(mysqli $c, string $email): int
 function add_booking(mysqli $c, int $user, string $pnr, int $seat, string $date = '2027-01-10'): int
 {
     db_query("INSERT INTO booking (user_id, train_id, class_id, quota_id, person, ticket_amount, pnr, reference, journey_date,
-            from_stop_id, to_stop_id, departs_at, arrives_at, payment_method)
-        SELECT ?, t.id, s.class_id, 1, 1, 200, ?, LEFT(SHA2(UUID(), 256), 16), ?, t.from_stop_id, t.to_stop_id, '2027-01-10 06:00', '2027-01-10 09:00', 'simulated_upi'
-        FROM train_seats s JOIN trains t ON t.id = s.train_id WHERE s.id = ?", [$user, $pnr, $date, $seat], $c);
+            from_stop_id, to_stop_id, departs_at, arrives_at, payment_method,
+            train_num, train_name, from_code, from_name, to_code, to_name)
+        SELECT ?, t.id, s.class_id, 1, 1, 200, ?, LEFT(SHA2(UUID(), 256), 16), ?, t.from_stop_id, t.to_stop_id, '2027-01-10 06:00', '2027-01-10 09:00', 'simulated_upi',
+            t.train_num, t.train_name, f.stop_code, f.stop_name, d.stop_code, d.stop_name
+        FROM train_seats s JOIN trains t ON t.id = s.train_id JOIN stops f ON f.stop_id = t.from_stop_id JOIN stops d ON d.stop_id = t.to_stop_id WHERE s.id = ?", [$user, $pnr, $date, $seat], $c);
     $booking = $c->insert_id;
     db_query("INSERT INTO passengers (booking_id, f_name, l_name, age, gender, coach, seat_no)
         SELECT ?, 'Ravi', 'Demo', 30, 'Male', coach, seat_no FROM train_seats WHERE id = ?", [$booking, $seat], $c);
