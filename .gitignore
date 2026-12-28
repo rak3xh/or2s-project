@@ -1,4 +1,24 @@
+# Environment files
 .env
 .env.*
 !.env.example
+
+# Logs, including those downloaded from Railway
 *.log
+logs.*.json
+/logs/
+
+# Backups and database dumps. Migrations are the only SQL files kept here.
+*.bak
+*.backup
+*.dump
+*.sql
+*.sql.gz
+!database/migrations/*.sql
+/backups/
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx

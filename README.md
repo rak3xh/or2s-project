@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://or2s-project-production.up.railway.app"><strong>Open the live demo</strong></a>
+  &nbsp;|&nbsp; <a href="https://github.com/rak3xh/or2s-project">GitHub repository</a>
   &nbsp;|&nbsp; <a href="#screenshots">Screenshots</a>
   &nbsp;|&nbsp; <a href="#architecture">Architecture</a>
   &nbsp;|&nbsp; <a href="#running-it-locally">Run it locally</a>
@@ -225,6 +226,8 @@ The live demo runs on [Railway](https://railway.com) as one Docker service and o
 - Tickets are found through their owner, so a guessed PNR opens nothing
 - No Aadhaar, PAN, phone or card number is asked for, and MySQL refuses to store Aadhaar or PAN
 - Secrets come from environment variables
+
+To report a problem, see [SECURITY.md](SECURITY.md).
 
 ## Limits of the demonstration
 
