@@ -37,7 +37,7 @@ if (form_submitted()) {
 
 page_start('Admin login');
 ?>
-<header class="coach"><div class="wrap"><a class="brand" href="/">Or2S</a><span>Admin portal</span></div></header>
+<header class="coach"><div class="wrap"><a class="brand" href="/"><?= logo() ?></a><span>Admin portal</span></div></header>
 <main id="main" class="wrap form-page">
   <div>
     <h1>Admin login</h1>

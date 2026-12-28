@@ -17,6 +17,12 @@ function icon(string $name): string
     return '<svg class="icon" aria-hidden="true"><use href="' . asset('icons.svg') . '#' . e($name) . '"></use></svg>';
 }
 
+/** The original Or2S logo, in white for the maroon bars. */
+function logo(): string
+{
+    return '<img src="' . asset('images/or2s-white.png') . '" width="150" height="31" alt="Or2S">';
+}
+
 function page_start(string $title): void
 {
     header('Content-Type: text/html; charset=utf-8');
@@ -28,7 +34,7 @@ function page_start(string $title): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> | Or2S</title>
 <meta name="theme-color" content="#7E2525">
-<link rel="icon" href="<?= asset('favicon.svg') ?>" type="image/svg+xml">
+<link rel="icon" href="<?= asset('favicon.png') ?>" type="image/png">
 <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= asset('css/or2s.css') ?>">
 <script src="<?= asset('js/or2s.js') ?>" defer></script>
@@ -79,7 +85,7 @@ function user_header(?array $user, string $current = ''): void
     user_header_shown(true);
     $links = ['/' => t('Book'), '/schedules.php' => t('Trains'), '/tickets.php' => t('My tickets')]
         + ($user === null ? ['/login.php' => t('Log in'), '/register.php' => t('Create account')] : ['/account.php' => $user['name']]);
-    echo '<header class="coach"><div class="wrap"><a class="brand" href="/">Or2S</a><nav class="coach-nav" aria-label="' . t('Main') . '"><ul>';
+    echo '<header class="coach"><div class="wrap"><a class="brand" href="/">' . logo() . '</a><nav class="coach-nav" aria-label="' . t('Main') . '"><ul>';
     foreach ($links as $path => $label) {
         echo '<li><a href="' . e($path) . '"' . ($path === $current ? ' aria-current="page"' : '') . '>' . e($label) . '</a></li>';
     }
@@ -99,7 +105,7 @@ function user_header(?array $user, string $current = ''): void
 function admin_start(array $admin, string $title, string $current): void
 {
     page_start($title . ' (admin)');
-    echo '<div class="admin admin-page"><nav class="admin-nav" aria-label="Admin"><a class="brand" href="/admin/">Or2S <small>Admin</small></a><ul>';
+    echo '<div class="admin admin-page"><nav class="admin-nav" aria-label="Admin"><a class="brand" href="/admin/">' . logo() . ' <small>Admin</small></a><ul>';
     foreach (['/admin/' => 'Dashboard', '/admin/bookings.php' => 'Bookings', '/admin/trains.php' => t('Trains'), '/admin/timetable.php' => 'Timetable',
         '/admin/fares.php' => 'Fares', '/admin/stations.php' => 'Stations', '/admin/users.php' => 'Users', '/admin/messages.php' => 'Messages',
         '/admin/activity.php' => 'Activity', '/admin/account.php' => t('Your account')] as $path => $label) {

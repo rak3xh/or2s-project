@@ -15,7 +15,7 @@ try {
 page_start('Design system');
 ?>
 <header class="coach">
-  <div class="wrap"><a class="brand" href="/">Or2S</a><span>Design system</span></div>
+  <div class="wrap"><a class="brand" href="/"><?= logo() ?></a><span>Design system</span></div>
 </header>
 
 <main id="main">
