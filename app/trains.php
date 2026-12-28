@@ -49,7 +49,7 @@ function station_label(string $code): string
 function train_classes(): array
 {
     static $classes = null;
-    return $classes ??= array_column(db_query('SELECT class_code, class_name FROM train_class ORDER BY class_id')->fetch_all(MYSQLI_ASSOC), 'class_name', 'class_code');
+    return $classes ??= array_map(t(...), array_column(db_query('SELECT class_code, class_name FROM train_class ORDER BY class_id')->fetch_all(MYSQLI_ASSOC), 'class_name', 'class_code'));
 }
 
 /** "Sleeper (SL)" becomes "Sleeper". */
@@ -69,13 +69,13 @@ function date_problem(?DateTimeImmutable $date): ?string
 {
     $today = new DateTimeImmutable('today');
     if ($date === null) {
-        return 'Choose a journey date.';
+        return t('Choose a journey date.');
     }
     if ($date < $today) {
-        return 'Choose today or a later date.';
+        return t('Choose today or a later date.');
     }
     return $date > $today->modify('+' . BOOKING_DAYS_AHEAD . ' days')
-        ? 'Bookings open ' . BOOKING_DAYS_AHEAD . ' days ahead. Choose an earlier date.' : null;
+        ? t('Bookings open %d days ahead. Choose an earlier date.', BOOKING_DAYS_AHEAD) : null;
 }
 
 /** The whole active timetable, for route search. Small enough to read at once. */
@@ -361,7 +361,11 @@ function minutes_between(DateTimeImmutable $start, DateTimeImmutable $end): int
 function duration_text(int $minutes): string
 {
     $rest = $minutes % 60;
-    return $minutes < 60 ? "$minutes min" : intdiv($minutes, 60) . ' h' . ($rest > 0 ? ' ' . str_pad((string) $rest, 2, '0', STR_PAD_LEFT) . ' min' : '');
+    return match (true) {
+        $minutes < 60 => t('%d min', $minutes),
+        $rest === 0 => t('%d h', intdiv($minutes, 60)),
+        default => t('%1$d h %2$02d min', intdiv($minutes, 60), $rest),
+    };
 }
 
 function rupees(int $amount): string

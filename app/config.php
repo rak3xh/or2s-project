@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/language.php';
+
 /**
  * Settings come from environment variables. For local development only, an ignored .env file in
  * the project folder may supply them; real environment variables always win.

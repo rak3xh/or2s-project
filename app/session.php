@@ -134,7 +134,7 @@ function form_submitted(): bool
         return false;
     }
     if (!hash_equals($_SESSION['csrf'] ?? random_bytes(8), posted('csrf'))) {
-        stop_with(403, 'This form has expired', 'Go back, reload the page and send the form again.');
+        stop_with(403, t('This form has expired'), t('Go back, reload the page and send the form again.'));
     }
     return true;
 }
@@ -180,7 +180,7 @@ function stop_with(int $status, string $heading, string $message): never
     http_response_code($status);
     page_start($heading);
     echo '<main id="main" class="wrap notice-page"><h1>' . e($heading) . '</h1><p>' . e($message)
-        . '</p><p><a class="button" href="/">Go to the home page</a></p></main>';
+        . '</p><p><a class="button" href="/">' . t('Go to the home page') . '</a></p></main>';
     page_end();
     exit;
 }

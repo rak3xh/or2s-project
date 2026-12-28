@@ -4,15 +4,16 @@ declare(strict_types=1);
 require __DIR__ . '/../app/bookings.php';
 require __DIR__ . '/../app/layout.php';
 
+$user = current_user();
 $id = db_query('SELECT id FROM trains WHERE train_num = ? AND is_active', [(int) asked('number')])->fetch_row()[0] ?? null;
 $train = $id === null ? null : train_details($id);
 if ($train === null || $train['depart_time'] === null) {
-    stop_with(404, 'Train not found', 'No running train has this number.');
+    stop_with(404, t('Train not found'), t('No running train has this number.'));
 }
 $names = array_intersect_key(train_classes(), array_flip($train['classes']));
 
 page_start("{$train['train_num']} {$train['train_name']}");
-user_header(current_user(), '/schedules.php');
+user_header($user, '/schedules.php');
 ?>
 <main id="main" class="wrap results-page">
   <h1><?= $train['train_num'] ?> <?= e($train['train_name']) ?></h1>

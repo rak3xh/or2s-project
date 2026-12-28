@@ -19,32 +19,32 @@ function clean_name(string $name): string
 function name_problem(string $name): ?string
 {
     if ($name === '' || mb_strlen($name) > 80) {
-        return 'Enter your name, up to 80 characters.';
+        return t('Enter your name, up to 80 characters.');
     }
-    return preg_match('/[\p{C}<>]/u', $name) === 1 ? 'Use letters, spaces and ordinary punctuation in your name.' : null;
+    return preg_match('/[\p{C}<>]/u', $name) === 1 ? t('Use letters, spaces and ordinary punctuation in your name.') : null;
 }
 
 function email_problem(string $email): ?string
 {
     return strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-        ? 'Enter an email address like name@example.com.' : null;
+        ? t('Enter an email address like name@example.com.') : null;
 }
 
 function password_problem(string $password, string $repeated, string $email = ''): ?string
 {
     if (mb_strlen($password) < PASSWORD_MINIMUM) {
-        return 'Use at least ' . PASSWORD_MINIMUM . ' characters.';
+        return t('Use at least %d characters.', PASSWORD_MINIMUM);
     }
     if (strlen($password) > PASSWORD_MAXIMUM_BYTES) {
-        return 'Use a shorter password, up to ' . PASSWORD_MAXIMUM_BYTES . ' characters.';
+        return t('Use a shorter password, up to %d characters.', PASSWORD_MAXIMUM_BYTES);
     }
     if ($email !== '' && strcasecmp($password, $email) === 0) {
-        return "Don't use your email address as your password.";
+        return t("Don't use your email address as your password.");
     }
     if (count(array_unique(mb_str_split($password))) < 4) {
-        return 'Use a password with more variety.';
+        return t('Use a password with more variety.');
     }
-    return hash_equals($password, $repeated) ? null : "The two passwords don't match.";
+    return hash_equals($password, $repeated) ? null : t("The two passwords don't match.");
 }
 
 function hash_password(#[SensitiveParameter] string $password): string
@@ -112,7 +112,7 @@ function current_user(): ?array
         }
         if ($user === null && isset($_SESSION['account'])) {
             end_session();
-            flash('You have been signed out. Please log in again.');
+            flash(t('You have been signed out. Please log in again.'));
         }
     }
     return $user;

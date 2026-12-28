@@ -17,25 +17,25 @@ $trains = db_query(
 )->fetch_all(MYSQLI_ASSOC);
 $tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 
-page_start('Train schedules');
+page_start(t('Train schedules'));
 user_header($user, '/schedules.php');
 ?>
 <main id="main" class="wrap results-page">
   <div class="day-bar">
-    <h1>Train schedules</h1>
-    <form class="admin-search"><div class="field"><label for="station">Trains from or to</label><select id="station" name="station"><option value="">Every station</option>
-      <?php foreach (served_stations() as $code => $name): ?><option value="<?= e($code) ?>"<?= $code === $station ? ' selected' : '' ?>><?= e($name) ?></option><?php endforeach ?></select></div><button class="button">Show</button></form>
+    <h1><?= t('Train schedules') ?></h1>
+    <form class="admin-search"><div class="field"><label for="station"><?= t('Trains from or to') ?></label><select id="station" name="station"><option value=""><?= t('Every station') ?></option>
+      <?php foreach (served_stations() as $code => $name): ?><option value="<?= e($code) ?>"<?= $code === $station ? ' selected' : '' ?>><?= e($name) ?></option><?php endforeach ?></select></div><button class="button"><?= t('Show') ?></button></form>
   </div>
-  <p class="muted"><?= count($trains) ?> trains. All times are fictional.</p>
-  <div class="table-box" tabindex="0" role="region" aria-label="Train schedules"><table class="table figures">
-    <thead><tr><th>Departs</th><th>From</th><th>Arrives</th><th>To</th><th>Train</th><th>Runs on</th><th></th></tr></thead>
+  <p class="muted"><?= t('Trains shown: %d. All times are fictional.', count($trains)) ?></p>
+  <div class="table-box" tabindex="0" role="region" aria-label="<?= t('Train schedules') ?>"><table class="table figures">
+    <thead><tr><th><?= t('Departs') ?></th><th><?= t('From') ?></th><th><?= t('Arrives') ?></th><th><?= t('To') ?></th><th><?= t('Train') ?></th><th><?= t('Runs on') ?></th><th><?= t('Seats') ?></th></tr></thead>
     <tbody>
     <?php foreach ($trains as $train): ?>
       <tr><td><strong><?= substr($train['depart_time'], 0, 5) ?></strong></td><td><?= e($train['origin_name']) ?></td>
-        <td><strong><?= substr($train['arrive_time'], 0, 5) ?></strong><?= $train['arrive_day'] > 0 ? ' <span class="muted">next day</span>' : '' ?></td><td><?= e($train['destination_name']) ?></td>
+        <td><strong><?= substr($train['arrive_time'], 0, 5) ?></strong><?= $train['arrive_day'] > 0 ? ' <span class="muted">' . t('next day') . '</span>' : '' ?></td><td><?= e($train['destination_name']) ?></td>
         <td><a href="/train.php?number=<?= $train['train_num'] ?>"><?= $train['train_num'] ?> <?= e($train['train_name']) ?></a></td>
         <td><?= e(days_text($train['runs_on'])) ?></td>
-        <td><a href="/search.php?<?= e(http_build_query(['from' => $train['origin'], 'to' => $train['destination'], 'date' => $tomorrow, 'quota' => 1])) ?>">Find seats<span class="visually-hidden"> on <?= e($train['train_name']) ?></span></a></td></tr>
+        <td><a href="/search.php?<?= e(http_build_query(['from' => $train['origin'], 'to' => $train['destination'], 'date' => $tomorrow, 'quota' => 1])) ?>"><?= t('Find seats') ?><span class="visually-hidden">, <?= e($train['train_name']) ?></span></a></td></tr>
     <?php endforeach ?>
     </tbody>
   </table></div>

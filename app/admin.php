@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/accounts.php';
 
+language('en');
+
 function find_admin(int $id): ?array
 {
     return db_query('SELECT id, name, email, password, role FROM admin_profile WHERE id = ? AND status = 1', [$id])->fetch_assoc();

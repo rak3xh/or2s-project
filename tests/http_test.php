@@ -492,6 +492,91 @@ test('admins find a booking by PNR; the view-only admin does not see its passeng
     }
 });
 
+test('the language choice is kept, and never leads to another site', function () {
+    $b = (new Browser())->get('/language.php?lang=hi&back=' . urlencode('/search.php?from=ADRA&to=KGP'));
+    same('/search.php?from=ADRA&to=KGP', $b->location, 'Back to the page');
+    check(str_contains($b->get('/')->body, '<html lang="hi">') && str_contains($b->body, 'आप कहाँ जाना चाहेंगे?'), 'Hindi home page');
+    $b->get('/language.php?lang=bn&back=/');
+    check(str_contains($b->get('/schedules.php')->body, 'প্রতিদিন'), 'Bengali schedules');
+    check(str_contains($b->get('/admin/login.php')->body, '<html lang="en">'), 'The admin portal stays in English');
+    foreach (['https://example.com/', '//example.com', '/\\example.com', '/language.php?lang=en', "/\r\nSet-Cookie: a=b"] as $bad) {
+        same('/', $b->get('/language.php?lang=bn&back=' . urlencode($bad))->location, "Back to $bad");
+    }
+    $b->get('/language.php?lang=../../config&back=/');
+    check(str_contains($b->get('/')->body, '<html lang="bn">'), 'An unknown language changes nothing');
+    $b->cookies['or2s_language'] = 'xx';
+    same(200, $b->get('/')->status, 'A made-up cookie');
+});
+
+test('a whole booking in Hindi leaves no translated text in English', function () {
+    $b = visitor();
+    $b->get('/language.php?lang=hi&back=/');
+    $texts = array_filter(array_keys(dictionary('hi')), fn ($text) => strlen($text) > 3 && !str_contains($text, '%'));
+    $look = function (string $page) use ($b, $texts) {
+        preg_match_all('/>\s*([^<>]+?)\s*</', $b->body, $found);
+        same([], array_values(array_intersect(array_map('html_entity_decode', $found[1]), $texts)), "English on $page");
+    };
+    $date = date('Y-m-d', strtotime('+27 days'));
+    foreach (['/', '/schedules.php', '/train.php?number=12151', '/contact.php', '/account.php', "/search.php?from=ADRA&to=KGP&date=$date&quota=2", "/search.php?from=DGHA&to=BKSC&date=$date", '/search.php?from=x', '/ticket.php?ref=x'] as $page) {
+        $b->get($page);
+        $look($page);
+    }
+    $link = booking_link(27);
+    $b->get($link);
+    $look('passengers');
+    $payment = to_payment($b, $link, 3);
+    $b->get($payment);
+    $look('payment');
+    $ticket = $b->submit($payment, ['action' => 'pay', 'method' => 'simulated_card'])->location;
+    $b->get($ticket);
+    $look('ticket');
+    $b->submit($ticket, []);
+    $b->get($ticket);
+    $look('cancelled ticket');
+    $b->get('/tickets.php');
+    $look('My tickets');
+});
+
+test('contact messages reach the admin, are checked and limited, and stay hidden from the view-only admin', function () {
+    site();
+    $mark = bin2hex(random_bytes(4));
+    $good = ['name' => "Writer $mark", 'email' => 'writer@example.com', 'message' => "A <b>question</b> $mark", 'website' => ''];
+    $b = new Browser();
+    foreach ([['email' => 'nope'], ['message' => 'short'], ['message' => str_repeat('a', 2001)], ['name' => ''], ['website' => 'x']] as $bad) {
+        same(422, $b->submit('/contact.php', $bad + $good)->status, 'Refused ' . key($bad));
+    }
+    same(403, $b->send('/contact.php', $good)->status, 'Without a form token');
+    same('/contact.php', $b->submit('/contact.php', $good)->location, 'Sent');
+    check(str_contains($b->get('/contact.php')->body, 'Message sent'), 'Confirmation');
+    same(1, value(site(), 'SELECT COUNT(*) FROM contact_messages WHERE name = ?', [$good['name']]), 'Saved once');
+    check(str_contains(owner()->get('/admin/messages.php')->body, "A &lt;b&gt;question&lt;/b&gt; $mark"), 'The owner reads it, escaped');
+    check(!str_contains(viewer()->get('/admin/messages.php')->body, $mark), 'Hidden from the viewer');
+    $statuses = array_map(fn () => $b->submit('/contact.php', $good)->status, range(1, 6));
+    same([303, 303, 303, 303, 303, 429], $statuses, 'The sixth message in an hour');
+});
+
+test('no page links to something that does not exist', function () {
+    $browser = visitor();
+    foreach (['passenger' => [$browser, ['/', '/about.php', '/contact.php', '/schedules.php', '/tickets.php', '/account.php', '/search.php?from=DGHA&to=BKSC&date=' . date('Y-m-d', strtotime('+5 days'))]],
+        'admin' => [viewer(), ['/admin/', '/admin/trains.php', '/admin/timetable.php', '/admin/stations.php', '/admin/bookings.php', '/admin/users.php']]] as [$b, $pages]) {
+        $links = [];
+        foreach ($pages as $page) {
+            same(200, $b->get($page)->status, $page);
+            preg_match_all('/(?:href|src|action)="(\/[^"#]*)"/', $b->body, $found);
+            foreach ($found[1] as $link) {
+                $links[preg_replace('/=[^&]*/', '', html_entity_decode($link))] ??= html_entity_decode($link);
+            }
+        }
+        foreach ($links as $link) {
+            // The search form's address needs its fields, so it is not opened on its own.
+            if (!str_contains($link, 'logout') && $link !== '/search.php') {
+                check(in_array($b->get($link)->status, [200, 303], true), "$link gives {$b->status}");
+                check(!str_contains($b->body, '<b>Warning</b>'), "PHP warning at $link");
+            }
+        }
+    }
+});
+
 if (!str_contains(fetch('/health.php')[1], 'server: apache')) {
     echo "SKIP  Apache rules (this copy of the website is not running in the Docker image)\n";
     return;

@@ -26,18 +26,18 @@ final class OrderProblem extends RuntimeException
 function quotas(): array
 {
     static $quotas = null;
-    return $quotas ??= array_column(db_query('SELECT quota_id, quota_name FROM train_quota ORDER BY quota_id')->fetch_all(MYSQLI_ASSOC), 'quota_name', 'quota_id');
+    return $quotas ??= array_map(t(...), array_column(db_query('SELECT quota_id, quota_name FROM train_quota ORDER BY quota_id')->fetch_all(MYSQLI_ASSOC), 'quota_name', 'quota_id'));
 }
 
 /** What each quota asks for, in the words shown to passengers. */
 function quota_rule(int $quota): ?string
 {
     return [
-        2 => 'Every passenger must be female.',
-        3 => 'Every passenger must be 60 or older.',
-        4 => 'At least one passenger must have a disability.',
-        5 => 'Tatkal is only for journeys today or tomorrow.',
-        6 => 'At least one passenger must be a pregnant woman aged 18 to 55.',
+        2 => t('Every passenger must be female.'),
+        3 => t('Every passenger must be 60 or older.'),
+        4 => t('At least one passenger must have a disability.'),
+        5 => t('Tatkal is only for journeys today or tomorrow.'),
+        6 => t('At least one passenger must be a pregnant woman aged 18 to 55.'),
     ][$quota] ?? null;
 }
 
@@ -49,7 +49,7 @@ function quota_needs_declaration(int $quota): bool
 
 function quota_date_problem(int $quota, DateTimeImmutable $date): ?string
 {
-    return $quota === 5 && $date > new DateTimeImmutable('tomorrow') ? quota_rule(5) . ' Choose General for later dates.' : null;
+    return $quota === 5 && $date > new DateTimeImmutable('tomorrow') ? quota_rule(5) . ' ' . t('Choose General for later dates.') : null;
 }
 
 /** @return array{passengers: array<int, array<string, string>>, general: ?string} empty lists mean no problems */
@@ -59,17 +59,17 @@ function passenger_problems(array $passengers, int $quota, bool $declared, bool 
     foreach ($passengers as $i => $passenger) {
         $problems[$i] = array_filter([
             'name' => name_problem($passenger['name']),
-            'age' => $passenger['age'] >= 1 && $passenger['age'] <= 120 ? null : 'Enter an age from 1 to 120.',
-            'gender' => in_array($passenger['gender'], GENDERS, true) ? null : 'Choose one.',
-            'berth' => $passenger['berth'] === 0 || ($berths && isset(BERTHS[$passenger['berth']])) ? null : 'Choose one from the list.',
+            'age' => $passenger['age'] >= 1 && $passenger['age'] <= 120 ? null : t('Enter an age from 1 to 120.'),
+            'gender' => in_array($passenger['gender'], GENDERS, true) ? null : t('Choose one.'),
+            'berth' => $passenger['berth'] === 0 || ($berths && isset(BERTHS[$passenger['berth']])) ? null : t('Choose one from the list.'),
         ]);
     }
     $problems = array_filter($problems);
     $general = null;
     if ($passengers === [] || count($passengers) > MOST_PASSENGERS) {
-        $general = 'Add 1 to ' . MOST_PASSENGERS . ' passengers.';
+        $general = t('Add 1 to %d passengers.', MOST_PASSENGERS);
     } elseif (!isset(quotas()[$quota])) {
-        $general = 'Choose a quota from the list.';
+        $general = t('Choose a quota from the list.');
     } elseif ($problems === []) {
         $women = array_filter($passengers, fn ($p) => $p['gender'] === 'Female');
         $met = match ($quota) {
@@ -79,11 +79,11 @@ function passenger_problems(array $passengers, int $quota, bool $declared, bool 
             default => true,
         };
         if (!$met) {
-            $general = quotas()[$quota] . ' quota: ' . quota_rule($quota) . ' Change the passengers, or choose General.';
+            $general = t('%1$s quota: %2$s', quotas()[$quota], quota_rule($quota)) . ' ' . t('Change the passengers, or choose General.');
         } elseif (quota_needs_declaration($quota) && !$declared) {
-            $general = 'Tick the box to confirm that you qualify for this quota.';
+            $general = t('Tick the box to confirm that you qualify for this quota.');
         } elseif (min(array_column($passengers, 'age')) < 5 && max(array_column($passengers, 'age')) < 18) {
-            $general = 'A child under 5 needs an adult on the same ticket.';
+            $general = t('A child under 5 needs an adult on the same ticket.');
         }
     }
     return ['passengers' => $problems, 'general' => $general];
@@ -149,22 +149,22 @@ function check_order(array $order): array
     $train = date_problem($date) === null ? (trains_on([$order['train']], $date)[$order['train']] ?? null) : null;
     $class = $train['classes'][$order['class']] ?? null;
     if ($class === null) {
-        throw new OrderProblem('changed', 'This train can no longer be booked for that date and class.');
+        throw new OrderProblem('changed', t('This train can no longer be booked for that date and class.'));
     }
     $problems = passenger_problems($order['passengers'], $order['quota'], $order['declared'], true);
-    $problem = $problems['general'] ?? ($problems['passengers'] === [] ? quota_date_problem($order['quota'], $date) : 'Check the passenger details.');
+    $problem = $problems['general'] ?? ($problems['passengers'] === [] ? quota_date_problem($order['quota'], $date) : t('Check the passenger details.'));
     if ($problem !== null) {
         throw new OrderProblem('changed', $problem);
     }
     $all = array_column(seats_on($train['id'], $class['code'], $train['date']), null, 'id');
     $chosen = array_values(array_unique($order['seats']));
     if (count($chosen) !== count($order['passengers']) || array_diff($chosen, array_keys($all)) !== []) {
-        throw new OrderProblem('seats', 'Choose ' . count($order['passengers']) . (count($order['passengers']) === 1 ? ' seat.' : ' seats.'));
+        throw new OrderProblem('seats', count($order['passengers']) === 1 ? t('Choose a seat') : t('Choose %d seats', count($order['passengers'])));
     }
     $seats = array_map(fn ($id) => $all[$id], $chosen);
     foreach ($seats as $seat) {
         if ($seat['taken']) {
-            throw new OrderProblem('seat_taken', "Seat {$seat['number']} was just taken. Choose another seat.");
+            throw new OrderProblem('seat_taken', t('Seat %d was just taken. Choose another seat.', $seat['number']));
         }
     }
     return ['train' => $train, 'class' => $class, 'seats' => match_seats($order['passengers'], $seats), 'total' => $class['fare'] * count($order['passengers'])];
@@ -174,7 +174,7 @@ function check_booking_limit(int $userId): void
 {
     $upcoming = db_query("SELECT COUNT(*) FROM booking WHERE user_id = ? AND status = 'confirmed' AND departs_at > NOW()", [$userId])->fetch_row()[0];
     if ($upcoming >= MOST_UPCOMING_BOOKINGS) {
-        throw new OrderProblem('limit', 'You already have ' . MOST_UPCOMING_BOOKINGS . ' upcoming bookings, the most this demonstration allows. Cancel one first.');
+        throw new OrderProblem('limit', t('You already have %d upcoming bookings, the most this demonstration allows. Cancel one first.', MOST_UPCOMING_BOOKINGS));
     }
 }
 
@@ -213,7 +213,7 @@ function payment_of(int $userId, string $reference): ?array
 function finish_payment(int $userId, string $reference, string $method, bool $approve): array
 {
     if (!isset(PAYMENT_METHODS[$method])) {
-        throw new OrderProblem('method', 'Choose how to pay.');
+        throw new OrderProblem('method', t('Choose how to pay.'));
     }
     for ($attempt = 1; ; $attempt++) {
         $failure = null;
@@ -224,7 +224,7 @@ function finish_payment(int $userId, string $reference, string $method, bool $ap
                 "SELECT id, status, amount, trip, created_at < NOW() - INTERVAL ? MINUTE AS too_old
                    FROM payments WHERE user_id = ? AND reference = ? FOR UPDATE",
                 [PAYMENT_MINUTES, $userId, $reference]
-            )->fetch_assoc() ?? throw new OrderProblem('missing', 'This payment does not exist.');
+            )->fetch_assoc() ?? throw new OrderProblem('missing', t('This payment does not exist.'));
             if ($payment['status'] !== 'started') {
                 db()->rollback();
                 break;
@@ -275,7 +275,7 @@ function save_booking(int $userId, array $order, int $paid, string $method): int
     check_booking_limit($userId);
     ['train' => $train, 'class' => $class, 'seats' => $seats, 'total' => $total] = check_order($order);
     if ($total !== $paid) {
-        throw new OrderProblem('changed', 'The fare has changed.');
+        throw new OrderProblem('changed', t('The fare has changed.'));
     }
     db_query(
         'INSERT INTO booking (user_id, train_id, class_id, quota_id, person, ticket_amount, fare_each, distance_km, pnr, reference,

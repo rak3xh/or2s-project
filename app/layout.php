@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/language.php';
 
 const DEMO_NOTICE = 'Fictional demonstration data. No real trains, tickets or payments.';
 
@@ -23,7 +22,7 @@ function page_start(string $title): void
     header('Content-Type: text/html; charset=utf-8');
     ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= language() ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,36 +33,66 @@ function page_start(string $title): void
 <link rel="stylesheet" href="<?= asset('css/or2s.css') ?>">
 <script src="<?= asset('js/or2s.js') ?>" defer></script>
 </head>
-<body>
-<a class="skip-link" href="#main">Skip to content</a>
-<p class="demo-notice"><?= e(DEMO_NOTICE) ?></p>
+<body<?= language() === 'en' ? '' : ' data-texts="' . e(json_encode(array_intersect_key(dictionary(language()), array_flip(SCRIPT_TEXTS)), JSON_UNESCAPED_UNICODE)) . '"' ?>>
+<a class="skip-link" href="#main"><?= t('Skip to content') ?></a>
+<p class="demo-notice"><?= e(t(DEMO_NOTICE)) ?></p>
     <?php
 }
 
 function page_end(): void
 {
+    if (user_header_shown()) {
+        user_footer();
+    }
     echo "</body>\n</html>\n";
+}
+
+function user_header_shown(bool $now = false): bool
+{
+    static $shown = false;
+    return $shown = $shown || $now;
+}
+
+/** Closes every passenger page: the other pages and the choice of language. */
+function user_footer(): void
+{
+    echo '<footer class="site-foot"><div class="wrap"><nav aria-label="' . t('More pages') . '"><ul>';
+    foreach (['/about.php' => t('About this project'), '/contact.php' => t('Contact'), '/schedules.php' => t('Train schedules'), '/admin/login.php' => t('Admin portal')] as $path => $label) {
+        echo '<li><a href="' . $path . '">' . $label . '</a></li>';
+    }
+    echo '</ul></nav><p>' . t('A portfolio project. It is not connected to Indian Railways or any real booking service.') . '</p></div></footer>';
+}
+
+function language_choice(): void
+{
+    $here = $_SERVER['REQUEST_METHOD'] === 'GET' || !str_contains($_SERVER['REQUEST_URI'], '/demo.php') ? $_SERVER['REQUEST_URI'] : '/';
+    echo '<nav class="languages" aria-label="' . t('Language') . '">';
+    foreach (LANGUAGES as $code => $name) {
+        echo '<a lang="' . $code . '" hreflang="' . $code . '" href="/language.php?' . e(http_build_query(['lang' => $code, 'back' => $here])) . '"' . ($code === language() ? ' aria-current="true"' : '') . '>' . $name . '</a>';
+    }
+    echo '</nav>';
 }
 
 /** Passenger header. $current is the path of the page being shown. */
 function user_header(?array $user, string $current = ''): void
 {
-    $links = ['/' => 'Book', '/schedules.php' => 'Trains', '/tickets.php' => 'My tickets']
-        + ($user === null ? ['/login.php' => 'Log in', '/register.php' => 'Create account'] : ['/account.php' => $user['name']]);
-    echo '<header class="coach"><div class="wrap"><a class="brand" href="/">Or2S</a><nav class="coach-nav" aria-label="Main"><ul>';
+    user_header_shown(true);
+    $links = ['/' => t('Book'), '/schedules.php' => t('Trains'), '/tickets.php' => t('My tickets')]
+        + ($user === null ? ['/login.php' => t('Log in'), '/register.php' => t('Create account')] : ['/account.php' => $user['name']]);
+    echo '<header class="coach"><div class="wrap"><a class="brand" href="/">Or2S</a><nav class="coach-nav" aria-label="' . t('Main') . '"><ul>';
     foreach ($links as $path => $label) {
         echo '<li><a href="' . e($path) . '"' . ($path === $current ? ' aria-current="page"' : '') . '>' . e($label) . '</a></li>';
     }
     echo '</ul></nav>';
     if ($user !== null) {
         echo '<form method="post" action="/logout.php">' . csrf_field()
-            . '<button class="button button-light">' . ($user['is_demo'] ? 'End demo' : 'Log out') . '</button></form>';
+            . '<button class="button button-light">' . ($user['is_demo'] ? t('End demo') : t('Log out')) . '</button></form>';
     }
+    language_choice();
     echo '</div></header>';
     if ($user !== null && $user['is_demo']) {
-        echo '<p class="visitor-notice"><strong>You are exploring as ' . e($user['name']) . ', a fictional visitor.</strong> '
-            . 'No other visitor can open this account. It is deleted when you end the demo, or on '
-            . (new DateTimeImmutable($user['demo_expires_at']))->format('j F \a\t H:i') . '.</p>';
+        echo '<p class="visitor-notice"><strong>' . e(t('You are exploring as %s, a fictional visitor.', $user['name'])) . '</strong> '
+            . t('No other visitor can open this account. It is deleted when you end the demo, or on %s.', date_text(new DateTimeImmutable($user['demo_expires_at']), 'j F, H:i')) . '</p>';
     }
 }
 
@@ -71,13 +100,13 @@ function admin_start(array $admin, string $title, string $current): void
 {
     page_start($title . ' (admin)');
     echo '<div class="admin admin-page"><nav class="admin-nav" aria-label="Admin"><a class="brand" href="/admin/">Or2S <small>Admin</small></a><ul>';
-    foreach (['/admin/' => 'Dashboard', '/admin/bookings.php' => 'Bookings', '/admin/trains.php' => 'Trains', '/admin/timetable.php' => 'Timetable',
+    foreach (['/admin/' => 'Dashboard', '/admin/bookings.php' => 'Bookings', '/admin/trains.php' => t('Trains'), '/admin/timetable.php' => 'Timetable',
         '/admin/fares.php' => 'Fares', '/admin/stations.php' => 'Stations', '/admin/users.php' => 'Users', '/admin/messages.php' => 'Messages',
-        '/admin/activity.php' => 'Activity', '/admin/account.php' => 'Your account'] as $path => $label) {
+        '/admin/activity.php' => 'Activity', '/admin/account.php' => t('Your account')] as $path => $label) {
         echo '<li><a href="' . $path . '"' . ($path === $current ? ' aria-current="page"' : '') . '>' . $label . '</a></li>';
     }
     echo '</ul></nav><div class="admin-side"><header class="admin-top"><span>' . e($admin['name']) . '</span>'
-        . '<form method="post" action="/admin/logout.php">' . csrf_field() . '<button class="button">Log out</button></form></header>'
+        . '<form method="post" action="/admin/logout.php">' . csrf_field() . '<button class="button">' . t('Log out') . '</button></form></header>'
         . '<main id="main" class="admin-main"><h1>' . e($title) . '</h1>';
     if ($admin['role'] !== 'full') {
         message('info', 'View-only demonstration. You can look at everything, but changes are switched off and real people\'s details are hidden.');
@@ -114,7 +143,7 @@ function select_field(string $name, string $label, array $options, string|int $v
 
 function booking_status(string $status, bool $past): void
 {
-    [$kind, $text] = $status === 'cancelled' ? ['bad', 'Cancelled'] : ($past ? ['waiting', 'Completed'] : ['good', 'Confirmed']);
+    [$kind, $text] = $status === 'cancelled' ? ['bad', t('Cancelled')] : ($past ? ['waiting', t('Completed')] : ['good', t('Confirmed')]);
     echo '<span class="status status-' . $kind . '">' . $text . '</span>';
 }
 
@@ -175,7 +204,7 @@ function train_route(array $train): void
         $rows[] = [$stop['name'], $stop['code'], $at, $at + 60 * $stop['halt_minutes'], $stop['distance_km']];
     }
     $rows[] = [$train['destination_name'], $train['destination'], $end, null, round($train['distance'])];
-    echo '<div class="table-box" tabindex="0" role="region" aria-label="Route"><table class="table figures"><thead><tr><th>' . t('Station') . '</th><th>' . t('Arrives') . '</th><th>' . t('Departs') . '</th><th class="number">' . t('Km') . '</th></tr></thead><tbody>';
+    echo '<div class="table-box" tabindex="0" role="region" aria-label="' . t('Route') . '"><table class="table figures"><thead><tr><th>' . t('Station') . '</th><th>' . t('Arrives') . '</th><th>' . t('Departs') . '</th><th class="number">' . t('Km') . '</th></tr></thead><tbody>';
     foreach ($rows as [$name, $code, $in, $out, $km]) {
         echo '<tr><td><strong>' . e($name) . '</strong> <span class="muted">' . e($code) . '</span></td><td>' . ($in === null ? '' : date('H:i', $in)) . '</td><td>' . ($out === null ? '' : date('H:i', $out)) . '</td><td class="number">' . $km . '</td></tr>';
     }
@@ -235,7 +264,7 @@ function journey_times(DateTimeImmutable $departs, DateTimeImmutable $arrives, s
         . ($from !== '' ? '<span class="place">' . e($from) . '</span>' : '') . '</div>'
         . '<span class="track">' . duration_text(minutes_between($departs, $arrives)) . '</span>'
         . '<div><time datetime="' . $arrives->format('Y-m-d\TH:i') . '">' . $arrives->format('H:i') . '</time>'
-        . ($days > 0 ? '<span class="next-day">' . $arrives->format('D j M') . '</span>' : '')
+        . ($days > 0 ? '<span class="next-day">' . date_text($arrives, 'D j M') . '</span>' : '')
         . ($to !== '' ? '<span class="place">' . e($to) . '</span>' : '') . '</div></div>';
 }
 
@@ -247,11 +276,11 @@ function class_options(array $train, ?int $quota): void
         $full = $class['free'] === 0;
         $text = '<strong><span>' . e($class['code']) . '</span> <span>' . rupees($class['fare']) . '</span></strong><span class="class-name">'
             . e(class_title($class['code'])) . '</span><span class="class-free">'
-            . ($full ? 'Sold out' : $class['free'] . ($class['free'] === 1 ? ' seat left' : ' seats left')) . '</span>';
+            . ($full ? t('Sold out') : t($class['free'] === 1 ? '%d seat left' : '%d seats left', $class['free'])) . '</span>';
         $link = '/book.php?' . http_build_query(['train' => $train['id'], 'date' => $train['date'], 'class' => $class['code'], 'quota' => $quota]);
         echo '<li>' . ($quota === null || $full
             ? '<span class="class-option' . ($full ? ' is-full' : '') . '">' . $text . '</span>'
-            : '<a class="class-option" href="' . e($link) . '"><span class="visually-hidden">Book ' . e($train['name']) . '</span>' . $text . '</a>') . '</li>';
+            : '<a class="class-option" href="' . e($link) . '"><span class="visually-hidden">' . e(t('Book %s', $train['name'])) . '</span>' . $text . '</a>') . '</li>';
     }
     echo '</ul>';
 }
@@ -259,8 +288,8 @@ function class_options(array $train, ?int $quota): void
 /** The five booking steps, with the current one marked. */
 function booking_steps(int $current): void
 {
-    echo '<ol class="steps" aria-label="Booking steps">';
-    foreach (['Train', 'Passengers', 'Seats', 'Payment', 'Ticket'] as $i => $step) {
+    echo '<ol class="steps" aria-label="' . t('Booking steps') . '">';
+    foreach ([t('Train'), t('Passengers'), t('Seats'), t('Payment'), t('Ticket')] as $i => $step) {
         echo '<li' . ($i < $current ? ' class="is-done"' : ($i === $current ? ' aria-current="step"' : '')) . '>' . $step . '</li>';
     }
     echo '</ol>';
@@ -269,18 +298,18 @@ function booking_steps(int $current): void
 /** What is being booked, kept in view during every step. */
 function trip_summary(array $train, array $class, string $quota, int $passengers, array $seats = []): void
 {
-    echo '<aside class="trip" aria-label="Your journey"><h2>' . e($train['origin_name']) . ' to ' . e($train['destination_name']) . '</h2>'
-        . '<p>' . $train['departs']->format('l j F Y') . '</p>';
+    echo '<aside class="trip" aria-label="' . t('Your journey') . '"><h2>' . e(t('%1$s to %2$s', $train['origin_name'], $train['destination_name'])) . '</h2>'
+        . '<p>' . date_text($train['departs'], 'l j F Y') . '</p>';
     journey_times($train['departs'], $train['arrives']);
-    echo '<dl class="trip-facts figures"><div><dt>Train</dt><dd>' . $train['number'] . ' ' . e($train['name']) . '</dd></div>'
-        . '<div><dt>Class</dt><dd>' . e(class_title($class['code'])) . '</dd></div><div><dt>Quota</dt><dd>' . e($quota) . '</dd></div>';
+    echo '<dl class="trip-facts figures"><div><dt>' . t('Train') . '</dt><dd>' . $train['number'] . ' ' . e($train['name']) . '</dd></div>'
+        . '<div><dt>' . t('Class') . '</dt><dd>' . e(class_title($class['code'])) . '</dd></div><div><dt>' . t('Quota') . '</dt><dd>' . e($quota) . '</dd></div>';
     if ($seats !== []) {
-        echo '<div><dt>Seats</dt><dd>' . e(implode(', ', $seats)) . '</dd></div>';
+        echo '<div><dt>' . t('Seats') . '</dt><dd>' . e(implode(', ', $seats)) . '</dd></div>';
     }
-    echo '<div><dt>Fare each</dt><dd>' . rupees($class['fare']) . '</dd></div>'
-        . '<div class="trip-total"><dt>Total for ' . $passengers . '</dt><dd>' . rupees($class['fare'] * $passengers) . '</dd></div></dl>'
-        . '<p class="muted">' . $train['distance'] . ' km at ₹' . number_format($class['per_km'], 2) . ' a km'
-        . ($class['fare'] === $class['minimum'] ? ', with a minimum of ' . rupees($class['minimum']) : '') . '. Demonstration fare.</p></aside>';
+    echo '<div><dt>' . t('Fare each') . '</dt><dd>' . rupees($class['fare']) . '</dd></div>'
+        . '<div class="trip-total"><dt>' . t('Total for %d', $passengers) . '</dt><dd>' . rupees($class['fare'] * $passengers) . '</dd></div></dl>'
+        . '<p class="muted">' . t('%1$d km at ₹%2$s a km.', $train['distance'], number_format($class['per_km'], 2))
+        . ($class['fare'] === $class['minimum'] ? ' ' . t('The minimum fare is %s.', rupees($class['minimum'])) : '') . ' ' . t('Demonstration fare.') . '</p></aside>';
 }
 
 /** Journey search, used on the home page and above results. */
@@ -290,18 +319,20 @@ function search_form(array $values, array $problems = []): void
     $note = fn (string $name) => isset($problems[$name]) ? '<span class="field-error" id="' . $name . '-note">' . e($problems[$name]) . '</span>' : '';
     $wrong = fn (string $name) => isset($problems[$name]) ? ' aria-invalid="true" aria-describedby="' . $name . '-note"' : '';
     ?>
-    <form class="journey-search" action="/search.php" data-loading="Searching">
-      <div class="field"><label for="from">From</label><input id="from" name="from" list="stations" required autocomplete="off" placeholder="Station name or code" value="<?= e($values['from']) ?>"<?= $wrong('from') ?>><?= $note('from') ?></div>
-      <button class="button button-square" type="button" data-swap hidden aria-label="Swap stations"><?= icon('swap') ?></button>
-      <div class="field"><label for="to">To</label><input id="to" name="to" list="stations" required autocomplete="off" placeholder="Station name or code" value="<?= e($values['to']) ?>"<?= $wrong('to') ?>><?= $note('to') ?></div>
-      <div class="field"><label for="date">Date</label><input id="date" name="date" type="date" required min="<?= $today->format('Y-m-d') ?>" max="<?= $today->modify('+' . BOOKING_DAYS_AHEAD . ' days')->format('Y-m-d') ?>" value="<?= e($values['date']) ?>"<?= $wrong('date') ?>><?= $note('date') ?></div>
-      <div class="field"><label for="class">Class</label><select id="class" name="class"><option value="">Any class</option>
+    <form class="journey-search" action="/search.php" data-loading="<?= t('Searching') ?>">
+      <div class="field"><label for="from"><?= t('From') ?></label><input id="from" name="from" list="stations" required autocomplete="off" placeholder="<?= t('Station name or code') ?>" value="<?= e($values['from']) ?>"<?= $wrong('from') ?>><?= $note('from') ?></div>
+      <button class="button button-square" type="button" data-swap hidden aria-label="<?= t('Swap stations') ?>"><?= icon('swap') ?></button>
+      <div class="field"><label for="to"><?= t('To') ?></label><input id="to" name="to" list="stations" required autocomplete="off" placeholder="<?= t('Station name or code') ?>" value="<?= e($values['to']) ?>"<?= $wrong('to') ?>><?= $note('to') ?></div>
+      <div class="field"><label for="date"><?= t('Date') ?></label><input id="date" name="date" type="date" required min="<?= $today->format('Y-m-d') ?>" max="<?= $today->modify('+' . BOOKING_DAYS_AHEAD . ' days')->format('Y-m-d') ?>" value="<?= e($values['date']) ?>"<?= $wrong('date') ?>><?= $note('date') ?></div>
+      <div class="field"><label for="class"><?= t('Class') ?></label><select id="class" name="class"><option value=""><?= t('Any class') ?></option>
         <?php foreach (train_classes() as $code => $name): ?><option value="<?= e($code) ?>"<?= $code === $values['class'] ? ' selected' : '' ?>><?= e($name) ?></option><?php endforeach ?>
       </select></div>
-      <div class="field"><label for="quota">Quota</label><select id="quota" name="quota"<?= $wrong('quota') ?>>
+      <div class="field"><label for="quota"><?= t('Quota') ?></label><select id="quota" name="quota"<?= $wrong('quota') ?>>
         <?php foreach (quotas() as $id => $name): ?><option value="<?= $id ?>"<?= $id === $values['quota'] ? ' selected' : '' ?>><?= e($name) ?></option><?php endforeach ?>
       </select><?= $note('quota') ?></div>
-      <button class="button button-main">Find trains</button>
+      <button class="button button-main"><?= t('Find trains') ?></button>
+      <div class="voice" data-voice hidden><button class="button" type="button"><?= icon('mic') ?><?= t('Speak your journey') ?></button>
+        <output class="muted"><?= t('Say station names in English. Some browsers send speech to their own service.') ?></output></div>
       <datalist id="stations"><?php foreach (array_keys(served_stations()) as $code): ?><option value="<?= e(station_label($code)) ?>"></option><?php endforeach ?></datalist>
     </form>
     <?php

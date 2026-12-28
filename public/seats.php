@@ -18,10 +18,10 @@ const SEAT_ROWS = [
 
 $user = require_user();
 $draftId = asked('draft');
-$order = $_SESSION['drafts'][$draftId] ?? stop_with(410, 'This booking was not finished', 'It is no longer open. Search again to start a new one.');
+$order = $_SESSION['drafts'][$draftId] ?? stop_with(410, t('This booking was not finished'), t('It is no longer open. Search again to start a new one.'));
 $date = read_date($order['date']);
 $train = date_problem($date) === null ? (trains_on([$order['train']], $date)[$order['train']] ?? null) : null;
-$class = $train['classes'][$order['class']] ?? stop_with(410, 'This train cannot be booked', 'It has left or no longer runs on that date. Search again to see what is available.');
+$class = $train['classes'][$order['class']] ?? stop_with(410, t('This train cannot be booked'), t('It has left or no longer runs on that date. Search again to see what is available.'));
 
 $count = count($order['passengers']);
 $problem = take_flash();
@@ -43,40 +43,40 @@ $free = array_column(array_filter($seats, fn ($seat) => !$seat['taken']), 'id');
 $chosen = array_values(array_intersect($chosen ?? $order['seats'] ?: suggest_seats($order['passengers'], $seats), $free));
 [$groupSize, $rows] = SEAT_ROWS[$class['code']];
 
-page_start('Seats');
+page_start(t('Seats'));
 user_header($user);
 ?>
 <main id="main" class="wrap booking-page">
   <?php booking_steps(2) ?>
   <div class="booking-main">
-    <h1>Choose <?= $count === 1 ? 'a seat' : "$count seats" ?></h1>
+    <h1><?= $count === 1 ? t('Choose a seat') : t('Choose %d seats', $count) ?></h1>
     <?php message('bad', $problem) ?>
     <?php if (count($free) < $count): ?>
-      <?php message('bad', 'There are no longer enough seats in this class.') ?>
-      <p><a class="button" href="/search.php?<?= e(http_build_query(['from' => $train['origin'], 'to' => $train['destination'], 'date' => $train['date'], 'quota' => $order['quota']])) ?>">See other trains and classes</a></p>
+      <?php message('bad', t('There are no longer enough seats in this class.')) ?>
+      <p><a class="button" href="/search.php?<?= e(http_build_query(['from' => $train['origin'], 'to' => $train['destination'], 'date' => $train['date'], 'quota' => $order['quota']])) ?>"><?= t('See other trains and classes') ?></a></p>
     <?php else: ?>
-    <p>We picked seats that suit your preferences. Change them if you like.</p>
-    <ul class="seat-key"><li><span class="seat">1</span> Free</li><li><span class="seat is-chosen">1</span> Yours</li><li><span class="seat is-taken">1</span> Taken</li></ul>
-    <form method="post" class="stack" data-seats="<?= $count ?>" data-loading="Checking seats">
+    <p><?= t('We picked seats that suit your preferences. Change them if you like.') ?></p>
+    <ul class="seat-key"><li><span class="seat">1</span> <?= t('Free') ?></li><li><span class="seat is-chosen">1</span> <?= t('Yours') ?></li><li><span class="seat is-taken">1</span> <?= t('Taken') ?></li></ul>
+    <form method="post" class="stack" data-seats="<?= $count ?>" data-loading="<?= t('Checking seats') ?>">
       <?= csrf_field() ?>
       <?php foreach (array_unique(array_column($seats, 'coach')) as $coach): $inCoach = array_values(array_filter($seats, fn ($seat) => $seat['coach'] === $coach)) ?>
       <fieldset class="coach-map">
-        <legend>Coach <?= e($coach) ?>, <?= e(class_title($class['code'])) ?></legend>
+        <legend><?= e(t('Coach %1$s, %2$s', $coach, class_title($class['code']))) ?></legend>
         <div class="bays">
         <?php foreach (array_chunk($inCoach, $groupSize) as $bay): ?>
           <div class="bay"><?php foreach ($rows as $row): ?><div class="bay-row"><?php foreach ($row as $place): $seat = $place === 0 ? null : ($bay[$place - 1] ?? null) ?>
             <?php if ($seat === null): ?><span class="<?= $place === 0 ? 'aisle' : 'seat-gap' ?>"></span><?php else: ?>
-            <label class="seat-choice"><input type="checkbox" name="seats[]" value="<?= $seat['id'] ?>" data-label="<?= e($coach . '-' . $seat['number']) ?>"<?= $seat['taken'] ? ' disabled' : (in_array($seat['id'], $chosen, true) ? ' checked' : '') ?>><span class="seat<?= $seat['taken'] ? ' is-taken' : '' ?>"><span class="visually-hidden">Seat </span><?= $seat['number'] ?><small><span aria-hidden="true"><?= BERTHS[$seat['berth']][1] ?></span><span class="visually-hidden">, <?= BERTHS[$seat['berth']][0] . ($seat['taken'] ? ', taken' : '') ?></span></small></span></label><?php endif ?>
+            <label class="seat-choice"><input type="checkbox" name="seats[]" value="<?= $seat['id'] ?>" data-label="<?= e($coach . '-' . $seat['number']) ?>"<?= $seat['taken'] ? ' disabled' : (in_array($seat['id'], $chosen, true) ? ' checked' : '') ?>><span class="seat<?= $seat['taken'] ? ' is-taken' : '' ?>"><span class="visually-hidden"><?= t('Seat') ?> </span><?= $seat['number'] ?><small><span aria-hidden="true"><?= BERTHS[$seat['berth']][1] ?></span><span class="visually-hidden">, <?= t(BERTHS[$seat['berth']][0]) . ($seat['taken'] ? ', ' . t('Taken') : '') ?></span></small></span></label><?php endif ?>
           <?php endforeach ?></div><?php endforeach ?></div>
         <?php endforeach ?>
         </div>
       </fieldset>
       <?php endforeach ?>
-      <p class="muted"><?= e(implode(', ', array_map(fn ($berth) => BERTHS[$berth][1] . ' ' . lcfirst(BERTHS[$berth][0]), array_unique(array_column($seats, 'berth'))))) ?></p>
-      <div class="seat-bar"><output data-seat-status>Choose <?= $count ?> in total</output><button class="button button-main">Continue to payment</button></div>
+      <p class="muted"><?= e(implode(', ', array_map(fn ($berth) => BERTHS[$berth][1] . ' ' . t(BERTHS[$berth][0]), array_unique(array_column($seats, 'berth'))))) ?></p>
+      <div class="seat-bar"><output data-seat-status><?= t('Choose %d in total', $count) ?></output><button class="button button-main"><?= t('Continue to payment') ?></button></div>
     </form>
     <?php endif ?>
-    <p><a href="/book.php?draft=<?= e($draftId) ?>">Back to passengers</a></p>
+    <p><a href="/book.php?draft=<?= e($draftId) ?>"><?= t('Back to passengers') ?></a></p>
   </div>
   <?php trip_summary($train, $class, quotas()[$order['quota']], $count) ?>
 </main>

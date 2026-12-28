@@ -1,136 +1,140 @@
-<h1 align="center">
- <p> OR2S</p> [Online Railway Reservation System]<br/>
-  
-</h1>
+# Or2S: Online Railway Reservation System
 
-<br/>
-<div>
-<center>
+A complete demonstration of railway booking: search trains, choose exact seats, simulate a payment, get a ticket, and cancel it. An admin portal manages everything behind it.
 
-[![forthebadge](https://forthebadge.com/images/badges/built-with-love.svg)](https://forthebadge.com) &nbsp;
-[![forthebadge](https://forthebadge.com/images/badges/uses-html.svg)](https://forthebadge.com) &nbsp;
-[![forthebadge](https://forthebadge.com/images/badges/uses-css.svg)](https://forthebadge.com) &nbsp;
-[![forthebadge](https://forthebadge.com/images/badges/made-with-javascript.svg)](https://forthebadge.com) &nbsp;
-[![forthebadge](https://forthebadge.com/images/badges/open-source.svg)](https://forthebadge.com) &nbsp;
+> **Everything here is fictional.** Station names are real places, but times, fares, seats, bookings and payments are invented. Or2S is not connected to Indian Railways, and its tickets are not valid for travel.
 
-</center>
-</div>
-<h3 align="center">
-    🔹
-    <a href="https://github.com/rak3xh/or2s-project/issues">Report Bug</a> &nbsp; &nbsp;
-    🔹
-    <a href="https://github.com/rak3xh/or2s-project/issues">Request Feature</a>
-</h3>
-
-You can fork this repo to modify and make changes of your own. Please give me proper credit by linking back to [rak3xh](https://github.com/rak3xh/or2s-project). Thanks!
-
-##
-
-My personal portfolio <a href="https://rak3xh-portfolio.vercel.app/" target="_blank">rak3xh.dev </a> which features some of my github projects as well as my resume and technical skills.<br/>
-
-## Built With
-
-**Front-End**
-
----
-
-- <img src="https://img.shields.io/badge/html5-%23E34F26.svg?&style=for-the-badge&logo=html5&logoColor=white" />
-- <img src="https://img.shields.io/badge/css3-%231572B6.svg?&style=for-the-badge&logo=css3&logoColor=white" />
-- <img src="https://img.shields.io/badge/javascript-%23F7DF1E.svg?&style=for-the-badge&logo=javascript&logoColor=black" />
-
----
-
-**Back-End**
-
----
-
-- <img src="https://img.shields.io/badge/mysql-%234479A1.svg?&style=for-the-badge&logo=mysql&logoColor=white" />
-- <img src="https://img.shields.io/badge/php-%23777BB4.svg?&style=for-the-badge&logo=php&logoColor=white" />
-
----
-
-**Tools & Platforms used**
-
----
-
-- <img src="https://img.shields.io/badge/visual%20studio%20code-%23007ACC.svg?&style=for-the-badge&logo=visual%20studio%20code&logoColor=white" />
-- <img src="https://img.shields.io/badge/sublime%20text-%23FF9800.svg?&style=for-the-badge&logo=sublime%20text&logoColor=black" />
-- <img src="https://img.shields.io/badge/heroku-%23430098.svg?&style=for-the-badge&logo=heroku&logoColor=white" />
-- <img src="https://img.shields.io/badge/xampp-%23FB7A24.svg?&style=for-the-badge&logo=xampp&logoColor=white" />
+![Home page with the journey search](docs/screenshots/home.webp)
 
 ## Features
 
-**📖 Seamless and lagfree UI for easy ticket booking cancellation and status checking.**
+**For passengers**
 
-**🎨 Voice to Search, Multilinguilism, google-Recaptcha.**
+- Search by station and date, with times, fares and free seats for each class
+- Connecting journeys with the fewest changes when no direct train has seats
+- Up to six passengers, six quotas, and a seat map with berth preferences
+- Simulated payments that succeed or fail, with retry
+- Tickets with a PNR and a QR code made locally, printable or saved as PDF from the browser
+- Ticket history, PNR lookup and cancellation
+- English, Hindi and Bengali, plus voice search in browsers that support it
+- A one-click demo that gives each visitor a private, temporary account
 
-**📱 Train search features are implemented using algorithm like DFS and BFS for shortest time and non-connecting paths.**
+**For administrators**
 
-## Getting Started
-
-Clone down this repository. You will need `git` and `XAMPP` installed in your system.
-
-## 🛠 Installation and Setup Instructions
-
-**<p>[Locally Deploy]</p>**
-
-1. Open XAMPP server app and start both `MySQL` port and `Apache` port.
-
-2. Open [phpMyAdmin](http://localhost/phpmyadmin/) website and create a new sql database naming `or2s`.
-
-3. Import `User/db/or2s.sql` file from the cloned folder to phpMyAdmin database naming or2s.
-4. Open `C:/xampp/htdocs` folder in your system and copy paste the entire or2s folder over there.
-5. Open your browser and paste the link [or2s](http://localhost/or2s/user/)
-
-Runs the website in your browser smoothly and you can enjoy all the features of it.
-
----
-
-## Usage Instructions
-
-Open the project folder and Navigate to `/User`. <br/>
-You will find all the components used and you can edit your information accordingly.
+- Dashboard with totals, bookings per day, popular routes and busiest trains
+- Trains, classes, fares, stations and timetables with stops along the way
+- Bookings by PNR, reference, date or status, with payment and cancellation history
+- Users, one-time password reset links, contact messages and a log of every change
+- A view-only demonstration of the whole portal for visitors
 
 ## Screenshots
 
-<div align="left">
+| Search results | Connecting journey |
+| --- | --- |
+| ![Trains with fares and free seats](docs/screenshots/results.webp) | ![A journey with three changes](docs/screenshots/connection.webp) |
 
-- **Home Page**
-<p>  <a href="https://ibb.co/VWF904W"><img src="https://i.ibb.co/tM0KwrM/1.png" alt="1" border="0"></a></p>
+| Seat selection | Simulated payment |
+| --- | --- |
+| ![Seat map of a sleeper coach](docs/screenshots/seats.webp) | ![Payment page with success and failure choices](docs/screenshots/payment.webp) |
 
-- **Login Page**
- <p> <a href="https://ibb.co/FstbVc0"><img src="https://i.ibb.co/tZ5MXnx/2.png" alt="2" border="0"></a>
-</p>
+| Ticket | My tickets |
+| --- | --- |
+| ![Ticket with PNR and QR code](docs/screenshots/ticket.webp) | ![List of upcoming tickets](docs/screenshots/tickets.webp) |
 
-- **Register Page**
- <p> <a href="https://ibb.co/Px4vhPQ"><img src="https://i.ibb.co/H7Yfzbd/3.png" alt="3" border="0"></a>
-</p>
+| Admin dashboard | Train management |
+| --- | --- |
+| ![Dashboard with totals and a chart](docs/screenshots/admin-dashboard.webp) | ![List of trains with filters](docs/screenshots/admin-trains.webp) |
 
-- **Train List**
-<p>  <a href="https://ibb.co/sPmd2rX"><img src="https://i.ibb.co/Qcb3fGx/9.png" alt="9" border="0"></a>
-</p>
+| Timetable | Editing times and stops |
+| --- | --- |
+| ![Timetable list](docs/screenshots/admin-timetable.webp) | ![Timetable form for one train](docs/screenshots/admin-timetable-edit.webp) |
 
-- **Booking Page**
-<p>  <a href="https://ibb.co/FbdHJqp"><img src="https://i.ibb.co/svXWQJ7/11.png" alt="11" border="0"></a>
-  <a href="https://ibb.co/j4MstB5"><img src="https://i.ibb.co/4NT3k9f/12.png" alt="12" border="0"></a>
-  <a href="https://ibb.co/Y0QXJty"><img src="https://i.ibb.co/Z2XSvhY/14.png" alt="14" border="0"></a>
-</p>
+**On a phone**
 
-- **Payment Page**
-<p>  <a href="https://ibb.co/8NV8cqH"><img src="https://i.ibb.co/9cjYt67/15.png" alt="15" border="0"></a>
-</p>
+| Home | Search | Results | Seats | Payment |
+| --- | --- | --- | --- | --- |
+| ![Home](docs/screenshots/home-phone.webp) | ![Search](docs/screenshots/search-phone.webp) | ![Results](docs/screenshots/results-phone.webp) | ![Seats](docs/screenshots/seats-phone.webp) | ![Payment](docs/screenshots/payment-phone.webp) |
 
-- **Ticket Pdf**
-<p>  <a href="https://ibb.co/dPFS6Ww"><img src="https://i.ibb.co/5rmdvMg/22.png" alt="22" border="0"></a>
-</p>
+| Ticket | My tickets | Dashboard | Trains | Timetable |
+| --- | --- | --- | --- | --- |
+| ![Ticket](docs/screenshots/ticket-phone.webp) | ![My tickets](docs/screenshots/tickets-phone.webp) | ![Dashboard](docs/screenshots/admin-dashboard-phone.webp) | ![Trains](docs/screenshots/admin-trains-phone.webp) | ![Timetable](docs/screenshots/admin-timetable-phone.webp) |
 
-- **Admin Portal**
-<p>  <a href="https://ibb.co/WxMSBh4"><img src="https://i.ibb.co/ZLFycjp/24.png" alt="24" border="0"></a>
-</p>
-</div>
+## Technology
 
-### Show your support
+PHP 8.4 with mysqli, MySQL 8.4 or 9, Apache, HTML, CSS and one plain JavaScript file, in one Docker image. There is no framework, build step, third-party library or outside service. Pages work without JavaScript, apart from voice search, printing from a button and other small aids.
 
-Give a ⭐ if you like this website!
+## How it is organised
 
-## HAPPY HACKING!!
+| Folder | Contents |
+| --- | --- |
+| `public/` | The pages visitors can open, and `public/admin/` for the portal. The only folder the web server serves |
+| `app/` | Shared code: accounts, sessions, trains and route search, bookings, admin changes, layout |
+| `app/lang/` | Hindi and Bengali dictionaries |
+| `database/migrations/` | Numbered SQL files that build the database. See [database/README.md](database/README.md) |
+| `bin/` | Commands to migrate the database and create the admin |
+| `docker/`, `railway.json` | Web server, PHP and hosting settings |
+| `tests/` | The test suite |
+
+**Route search.** A breadth-first search over the timetable explores journeys with one change before those with two, so the first possible answer has the fewest. Each one is checked for running days, free seats and 30 minutes to 18 hours between trains.
+
+**One seat, one passenger.** A reservation's key is its seat and date, so MySQL refuses a second sale even when two people pay at the same moment. Payment, booking, passengers and seats are saved together or not at all.
+
+**Tickets don't change.** A booking keeps the train name, stations, times and fare it was sold with, whatever an admin edits later.
+
+## Simulated payments
+
+No payment company is involved. The payment page asks you to choose success or failure, and never asks for card, bank or UPI details. Refunds are simulated too, and the admin portal labels every amount as simulated.
+
+## Security
+
+- bcrypt passwords, limited login attempts, and new session IDs at login
+- Prepared statements for all input, escaped output, and a token in every form
+- A content policy that allows only this site's own scripts and styles
+- Tickets found only through their owner, so a guessed PNR opens nothing
+- Visitors to the admin demo are stopped in PHP and by a read-only MySQL session
+- No Aadhaar, PAN, phone or card numbers are asked for, and MySQL refuses to store Aadhaar or PAN
+- Secrets come from environment variables, never from the repository
+
+## Running it locally
+
+You need Docker. These commands create a private network, a database and the website:
+
+```sh
+docker build -t or2s .
+docker network create or2s
+docker run -d --name or2s-db --network or2s -e MYSQL_ROOT_PASSWORD=choose-one -e MYSQL_DATABASE=or2s mysql:8.4
+```
+
+Copy `.env.example` to `.env`, which Git ignores, and fill it in. For this setup use `APP_ENV=development`, `DB_HOST=or2s-db`, `DB_NAME=or2s`, `DB_USER=root` and the password you chose. `ADMIN_EMAIL` and `ADMIN_PASSWORD` become your own admin login. Once the database has started:
+
+```sh
+docker run --rm --network or2s --env-file .env or2s sh docker/predeploy.sh
+docker run -d --name or2s-web --network or2s --env-file .env -p 8080:8080 or2s
+```
+
+Open <http://localhost:8080> and choose **Try the demo**, or open `/admin/login.php` for the admin portal.
+
+## Tests
+
+```sh
+docker run --rm --network or2s --env-file .env -e HTTP_BASE=http://or2s-web:8080 -v "$PWD:/repo:ro" -w /repo or2s php tests/run.php
+```
+
+The suite covers migrations, booking rules, simultaneous payments, access control, the admin portal, translations and the running website. It creates its own temporary databases. GitHub Actions builds the Docker image and runs it on MySQL 8.4 and 9 for each push, with 512 MB of memory for each container, and also checks recovery from a database outage.
+
+## Deployment
+
+The repository is prepared for [Railway](https://railway.com): `railway.json` builds the Docker image, applies migrations before each release and checks `/health.php`. The website needs a MySQL service and the variables named in `.env.example`. Enter `ADMIN_EMAIL` and `ADMIN_PASSWORD` in Railway's own Variables page, and remove the password after the first deployment.
+
+## Limits
+
+- Tickets cover a train's whole route. Stops along the way are shown but cannot be booked separately.
+- There is no waiting list, and each train of a connecting journey is its own ticket.
+- Or2S sends no email. An admin issues password reset links.
+- Demo accounts and their bookings are deleted after a day.
+- The admin portal, the technical part of the About page, and station and train names are in English.
+- Voice search understands station names spoken in English. Some browsers send speech to their own service.
+
+## Credits
+
+Or2S began as a student project by [rak3xh](https://github.com/rak3xh). The Anek typefaces are used under the SIL Open Font License, included in `public/assets/fonts`.

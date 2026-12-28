@@ -11,10 +11,10 @@ $date = read_date(asked('date'));
 $class = isset(train_classes()[asked('class')]) ? asked('class') : null;
 $quota = isset(quotas()[(int) asked('quota')]) ? (int) asked('quota') : 1;
 
-$unknown = 'Choose a station from the list.';
+$unknown = t('Choose a station from the list.');
 $problems = array_filter([
     'from' => $from === null ? $unknown : null,
-    'to' => $to === null ? $unknown : ($to === $from ? 'Choose a different station from where you start.' : null),
+    'to' => $to === null ? $unknown : ($to === $from ? t('Choose a different station from where you start.') : null),
     'date' => date_problem($date),
     'quota' => $date === null ? null : quota_date_problem($quota, $date),
 ]);
@@ -48,48 +48,48 @@ if ($problems === []) {
     http_response_code(422);
 }
 
-page_start($problems === [] ? served_stations()[$from] . ' to ' . served_stations()[$to] : 'Find trains');
+page_start($problems === [] ? t('%1$s to %2$s', served_stations()[$from], served_stations()[$to]) : t('Find trains'));
 user_header($user);
 ?>
 <main id="main" class="wrap results-page">
-  <h1><?= $problems === [] ? e(served_stations()[$from]) . ' to ' . e(served_stations()[$to]) : 'Find trains' ?></h1>
+  <h1><?= $problems === [] ? e(t('%1$s to %2$s', served_stations()[$from], served_stations()[$to])) : t('Find trains') ?></h1>
   <?php search_form($values, $problems) ?>
 <?php if ($problems === []): ?>
   <div class="day-bar">
-    <h2><?= $date->format('l j F Y') ?></h2>
-    <nav class="spec-row" aria-label="Other days">
-      <?php if (date_problem($date->modify('-1 day')) === null): ?><a class="button" href="<?= e($link(['date' => $date->modify('-1 day')->format('Y-m-d')])) ?>">Day before</a><?php endif ?>
-      <?php if (date_problem($date->modify('+1 day')) === null): ?><a class="button" href="<?= e($link(['date' => $date->modify('+1 day')->format('Y-m-d')])) ?>">Day after</a><?php endif ?>
+    <h2><?= date_text($date, 'l j F Y') ?></h2>
+    <nav class="spec-row" aria-label="<?= t('Other days') ?>">
+      <?php if (date_problem($date->modify('-1 day')) === null): ?><a class="button" href="<?= e($link(['date' => $date->modify('-1 day')->format('Y-m-d')])) ?>"><?= t('Day before') ?></a><?php endif ?>
+      <?php if (date_problem($date->modify('+1 day')) === null): ?><a class="button" href="<?= e($link(['date' => $date->modify('+1 day')->format('Y-m-d')])) ?>"><?= t('Day after') ?></a><?php endif ?>
     </nav>
   </div>
-  <?php if (quota_rule($quota) !== null): message('info', quotas()[$quota] . ' quota: ' . quota_rule($quota)); endif ?>
+  <?php if (quota_rule($quota) !== null): message('info', t('%1$s quota: %2$s', quotas()[$quota], quota_rule($quota))); endif ?>
   <?php if ($trains !== []): ?>
-    <p class="muted"><?= count($trains) ?> direct <?= count($trains) === 1 ? 'train' : 'trains' ?>. Choose a class to book.</p>
+    <p class="muted"><?= t(count($trains) === 1 ? '%d direct train. Choose a class to book.' : '%d direct trains. Choose a class to book.', count($trains)) ?></p>
     <?php journey_list($trains, $quota) ?>
   <?php endif ?>
   <?php if ($free === []): ?>
     <div class="empty">
-      <h3><?= $trains === [] ? 'No direct train' . ($class === null ? '' : ' with ' . e(class_title($class))) . ' on this date' : 'Every direct train is sold out' ?></h3>
-      <?php if ($nextDate !== null): ?><p>The next one with seats leaves on <a href="<?= e($link(['date' => $nextDate->format('Y-m-d')])) ?>"><?= $nextDate->format('l j F') ?></a>.</p><?php endif ?>
-      <?php if ($connections === []): ?><p>There is no connecting journey either. Try another date<?= $class === null ? '' : ' or any class' ?>.</p><?php endif ?>
+      <h3><?= $trains !== [] ? t('Every direct train is sold out') : ($class === null ? t('No direct train on this date') : e(t('No direct train with %s on this date', class_title($class)))) ?></h3>
+      <?php if ($nextDate !== null): ?><p><?= t('The next one with seats leaves on %s.', '<a href="' . e($link(['date' => $nextDate->format('Y-m-d')])) . '">' . date_text($nextDate, 'l j F') . '</a>') ?></p><?php endif ?>
+      <?php if ($connections === []): ?><p><?= $class === null ? t('There is no connecting journey either. Try another date.') : t('There is no connecting journey either. Try another date or any class.') ?></p><?php endif ?>
     </div>
   <?php endif ?>
   <?php if ($connections !== []): $changes = count($connections[0]['legs']) - 1 ?>
-    <h2>Change trains <?= $changes === 1 ? 'once' : "$changes times" ?></h2>
-    <?php message('info', 'This is the fewest changes possible. Each train is a separate ticket, so book every leg yourself. If you miss a connection, the other tickets do not change.') ?>
+    <h2><?= $changes === 1 ? t('Change trains once') : t('Change trains %d times', $changes) ?></h2>
+    <?php message('info', t('This is the fewest changes possible. Each train is a separate ticket, so book every leg yourself. If you miss a connection, the other tickets do not change.')) ?>
     <ul class="journeys">
     <?php foreach ($connections as $journey): $last = end($journey['legs']) ?>
       <li class="connection">
         <header>
-          <h3 class="figures"><?= $journey['legs'][0]['departs']->format('H:i') ?> to <?= $last['arrives']->format('H:i') ?><?= $last['arrives']->format('Y-m-d') !== $date->format('Y-m-d') ? $last['arrives']->format(', D j M') : '' ?></h3>
-          <p class="figures"><?= duration_text($journey['minutes']) ?> in total, about <?= rupees($journey['fare']) ?> each for <?= count($journey['legs']) ?> tickets</p>
+          <h3 class="figures"><?= t('%1$s to %2$s', $journey['legs'][0]['departs']->format('H:i'), $last['arrives']->format('H:i')) ?><?= $last['arrives']->format('Y-m-d') !== $date->format('Y-m-d') ? ', ' . date_text($last['arrives'], 'D j M') : '' ?></h3>
+          <p class="figures"><?= t('%1$s in total, about %2$s each for %3$d tickets', duration_text($journey['minutes']), rupees($journey['fare']), count($journey['legs'])) ?></p>
         </header>
         <ol class="legs">
         <?php foreach ($journey['legs'] as $i => $leg): $ticket = $booked[$leg['id'] . $leg['date']] ?? null ?>
-          <?php if ($i > 0): ?><li class="transfer">Change at <strong><?= e($leg['origin_name']) ?></strong>, <?= duration_text($journey['waits'][$i - 1]) ?> to wait</li><?php endif ?>
+          <?php if ($i > 0): ?><li class="transfer"><?= t('Change at %1$s, %2$s to wait', '<strong>' . e($leg['origin_name']) . '</strong>', duration_text($journey['waits'][$i - 1])) ?></li><?php endif ?>
           <li class="leg">
-            <div><h4>Leg <?= $i + 1 ?>: <?= e($leg['name']) ?></h4><span class="muted figures"><?= $leg['number'] ?>, <?= $leg['departs']->format('D j M') ?></span>
-              <?php if ($ticket !== null): ?><a class="status status-good" href="/ticket.php?ref=<?= e($ticket) ?>"><?= icon('check') ?>Booked</a><?php endif ?></div>
+            <div><h4><?= e(t('Leg %1$d: %2$s', $i + 1, $leg['name'])) ?></h4><span class="muted figures"><?= $leg['number'] ?>, <?= date_text($leg['departs'], 'D j M') ?></span>
+              <?php if ($ticket !== null): ?><a class="status status-good" href="/ticket.php?ref=<?= e($ticket) ?>"><?= icon('check') ?><?= t('Booked') ?></a><?php endif ?></div>
             <?php journey_times($leg['departs'], $leg['arrives'], $leg['origin_name'], $leg['destination_name']) ?>
             <?php class_options($leg, $quota === 5 && $leg['departs'] >= new DateTimeImmutable('tomorrow +1 day') ? 1 : $quota) ?>
           </li>
